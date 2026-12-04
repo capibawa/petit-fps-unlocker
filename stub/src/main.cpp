@@ -11,7 +11,7 @@ EXTERN_C LONG NTAPI LdrAddRefDll(ULONG flags, PVOID base_address);
 namespace
 {
 	constexpr ULONG ldr_addref_dll_pin = 1;
-	constexpr DWORD tick_ms = 62;
+	constexpr DWORD tick_ms = 62; // not tied to how often the launcher publishes settings
 	constexpr int32_t unity_unlimited_fps = -1; // Unity's targetFrameRate for no cap
 
 	struct handle_closer { void operator()(HANDLE handle) const { CloseHandle(handle); } };

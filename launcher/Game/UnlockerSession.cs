@@ -12,6 +12,7 @@ namespace PetitFpsUnlocker.Game;
 internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionStatus> status)
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
+    // Not tied to how often the stub applies the settings; the two don't need to match.
     private static readonly TimeSpan SyncInterval = TimeSpan.FromMilliseconds(62);
     private static readonly TimeSpan StubTimeout = TimeSpan.FromSeconds(20);
 
