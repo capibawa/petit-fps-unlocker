@@ -2,25 +2,26 @@ using PetitFpsUnlocker.Game;
 
 namespace PetitFpsUnlocker.UI;
 
-/// <summary>Picks PetitPlanet.exe from the detected installs, or by browsing for it.</summary>
+/// <summary>Picks PetitPlanet.exe from the detected installs, by typing its path, or by browsing for it.</summary>
 internal sealed class GameLocationDialog : ToolWindow
 {
-    private readonly ComboBox _paths;
+    private readonly TextBox _path;
 
-    public string SelectedPath => _paths.Text;
+    public string SelectedPath => _path.Text;
 
     public GameLocationDialog(string currentPath) : base("Game location", isDialog: true)
     {
         var found = GameLocator.FindInstallations();
-        var hint = Ui.Label(found.Count > 0
-            ? $"Found {found.Count} installation{(found.Count == 1 ? "" : "s")}. Pick one, or browse for {GameLocator.ExecutableName}."
-            : $"No installation found. Browse for {GameLocator.ExecutableName}, or start the game and reopen this.");
+        var hint = Ui.Label(found.Count switch
+        {
+            0 => $"No installation found. Browse for {GameLocator.ExecutableName}, or start the game and reopen this.",
+            1 => $"Found the game. Keep this path, or browse for {GameLocator.ExecutableName}.",
+            _ => $"Found {found.Count} installations. Pick one, or browse for {GameLocator.ExecutableName}.",
+        });
 
-        _paths = new ComboBox();
-        _paths.Items.AddRange([.. found]);
-        _paths.Text = GameLocator.IsGameExecutable(currentPath) ? currentPath : found.FirstOrDefault() ?? "";
-        var pathField = new RoundedField(_paths);
-        pathField.Width = PathBoxWidth(hint.PreferredWidth, [.. found, _paths.Text]);
+        _path = new TextBox { Text = GameLocator.IsGameExecutable(currentPath) ? currentPath : found.FirstOrDefault() ?? "" };
+        var pathField = new RoundedField(_path);
+        pathField.Width = PathFieldWidth(hint.PreferredWidth, [.. found, _path.Text]);
 
         var ok = Ui.Button("OK", Confirm).AsPrimary();
         var browse = Ui.Button("Browse…", Browse).AsSecondary();
@@ -43,27 +44,34 @@ internal sealed class GameLocationDialog : ToolWindow
         var pathRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty, Controls = { pathField, browse } };
 
         // One column: the buttons line up with the right edge of the path row above them.
-        Controls.Add(Ui.Rows(1,
-            [hint],
-            [pathRow],
-            [buttons]));
+        List<Control[]> rows = [[hint]];
+        if (found.Count > 1)
+        {
+            // Picking an install fills in the path, which stays editable.
+            var current = found.ToList().FindIndex(path => path.Equals(_path.Text, StringComparison.OrdinalIgnoreCase));
+            var installs = new ChoiceBox(found, Math.Max(0, current)) { Width = pathField.Width };
+            installs.SelectedIndexChanged += index => _path.Text = found[index];
+            rows.Add([installs]);
+        }
+        rows.AddRange([[pathRow], [buttons]]);
+        Controls.Add(Ui.Rows(1, [.. rows]));
     }
 
     /// <summary>
     /// As wide as the hint above the field, so the two line up, unless a path needs more room to show in full.
     /// </summary>
-    private int PathBoxWidth(int hintWidth, IEnumerable<string> paths)
+    private int PathFieldWidth(int hintWidth, IEnumerable<string> paths)
     {
-        // The text sits between the field's padding and the drop-down arrow on the right.
-        var chrome = SystemInformation.VerticalScrollBarWidth + Ui.Px(26);
-        var widestPath = paths.Select(path => TextRenderer.MeasureText(path, _paths.Font).Width).DefaultIfEmpty(0).Max();
+        // The field's padding, plus a little room so the end of the path isn't flush with the border.
+        var chrome = RoundedField.HorizontalPadding + Ui.Px(4);
+        var widestPath = paths.Select(path => TextRenderer.MeasureText(path, _path.Font).Width).DefaultIfEmpty(0).Max();
         return Math.Max(hintWidth, widestPath + chrome);
     }
 
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
-        _paths.Select(0, 0); // show the start of the path rather than a selected tail
+        _path.Select(0, 0); // show the start of the path rather than a selected tail
     }
 
     private void Browse()
@@ -75,7 +83,7 @@ internal sealed class GameLocationDialog : ToolWindow
         };
 
         if (dialog.ShowDialog(this) == DialogResult.OK)
-            _paths.Text = dialog.FileName;
+            _path.Text = dialog.FileName;
     }
 
     private void Confirm()

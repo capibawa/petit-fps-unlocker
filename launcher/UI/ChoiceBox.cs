@@ -28,7 +28,7 @@ internal sealed class ChoiceBox : Control
 
         _items = items;
         _selectedIndex = selectedIndex;
-        Height = RoundedField.TextFieldHeight(Font);
+        Height = RoundedField.HeightFor(Font);
     }
 
     /// <summary>Raised when the user picks a different item.</summary>

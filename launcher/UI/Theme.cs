@@ -83,11 +83,6 @@ internal static class Theme
             SetWindowAttribute(dropDown.Handle, NativeMethods.DWMWA_WINDOW_CORNER_PREFERENCE, NativeMethods.DWMWCP_DONOTROUND);
     }
 
-    /// <summary>A drop-down list without a shadow.</summary>
-    public static void Style(ComboBox combo) =>
-        // The list is created hidden with the combo box, so its class is there to change by the time it opens.
-        combo.DropDown += (_, _) => NativeMethods.RemoveDropShadow("ComboLBox");
-
     /// <summary>Draws <paramref name="tips"/> in the theme's colours and font, without a shadow.</summary>
     public static void Style(ToolTip tips)
     {

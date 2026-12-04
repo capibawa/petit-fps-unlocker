@@ -58,48 +58,6 @@ internal static partial class NativeMethods
     [LibraryImport("dwmapi.dll")]
     public static partial int DwmSetWindowAttribute(nint hwnd, uint attribute, in int value, uint size);
 
-    [StructLayout(LayoutKind.Sequential)]
-    public struct RECT
-    {
-        public int Left, Top, Right, Bottom;
-
-        public readonly Rectangle ToRectangle() => Rectangle.FromLTRB(Left, Top, Right, Bottom);
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    public unsafe struct PAINTSTRUCT
-    {
-        public nint hdc;
-        public int fErase;
-        public RECT rcPaint;
-        public int fRestore;
-        public int fIncUpdate;
-        public fixed byte rgbReserved[32];
-    }
-
-    [LibraryImport("user32.dll")]
-    public static partial nint BeginPaint(nint hwnd, out PAINTSTRUCT paint);
-
-    [LibraryImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    public static partial bool EndPaint(nint hwnd, in PAINTSTRUCT paint);
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct COMBOBOXINFO
-    {
-        public int cbSize;
-        public RECT rcItem;   // the selected item, or an editable drop-down's text box
-        public RECT rcButton; // the arrow button
-        public int stateButton;
-        public nint hwndCombo;
-        public nint hwndItem;
-        public nint hwndList;
-    }
-
-    [LibraryImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    public static partial bool GetComboBoxInfo(nint hwnd, ref COMBOBOXINFO info);
-
     private const int GCL_STYLE = -26;
     private const nint CS_DROPSHADOW = 0x20000;
 
