@@ -52,7 +52,7 @@ internal static class Ui
         Margin = new Padding(3, Px(6), 3, Px(3)),
     };
 
-    /// <summary>A greyed-out label for headings and hints.</summary>
+    /// <summary>A softer label for headings and hints.</summary>
     public static Label Note(string text)
     {
         var label = Label(text);
@@ -62,40 +62,42 @@ internal static class Ui
 
     public static CheckBox Check(string text, bool value, Action<bool> onChange, ToolTip? tips = null, string? tip = null)
     {
-        var check = new CheckBox { Text = text, Checked = value, AutoSize = true, Anchor = AnchorStyles.Left };
+        var check = new RoundedCheckBox { Text = text, Checked = value, Anchor = AnchorStyles.Left };
         check.CheckedChanged += (_, _) => onChange(check.Checked);
         tips?.SetToolTip(check, tip);
         return check;
     }
 
-    public static NumericUpDown Number(int value, int min, int max, Action<int> onChange)
+    public static NumberInput Number(int value, int min, int max, Action<int> onChange)
     {
-        var number = new NumericUpDown { Minimum = min, Maximum = max, Value = Math.Clamp(value, min, max), Width = Px(80), Anchor = AnchorStyles.Left };
-        number.ValueChanged += (_, _) => onChange((int)number.Value);
+        var number = new NumberInput(min, max, value, Control.DefaultFont, Px(56));
+        number.ValueCommitted += onChange;
         return number;
     }
 
-    public static TextBox TextInput(string value, Action<string> onChange)
+    public static RoundedField TextInput(string value, Action<string> onChange)
     {
         var box = new TextBox { Text = value, Width = Px(220), Anchor = AnchorStyles.Left | AnchorStyles.Right };
         box.TextChanged += (_, _) => onChange(box.Text);
-        return box;
+        return new RoundedField(box);
     }
 
     /// <summary>A drop-down over an enum, showing a readable label for each value.</summary>
-    public static ComboBox Choice<T>(T value, IReadOnlyDictionary<T, string> labels, Action<T> onChange) where T : struct, Enum
+    public static ChoiceBox Choice<T>(T value, IReadOnlyDictionary<T, string> labels, Action<T> onChange) where T : struct, Enum
     {
-        var options = labels.Select(pair => new Option<T>(pair.Key, pair.Value)).ToArray();
-        var combo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = Px(170), Anchor = AnchorStyles.Left | AnchorStyles.Right };
-        combo.Items.AddRange(options);
-        combo.SelectedItem = options.FirstOrDefault(option => option.Value.Equals(value)) ?? options[0];
-        combo.SelectedIndexChanged += (_, _) => onChange(((Option<T>)combo.SelectedItem!).Value);
-        return combo;
+        var values = labels.Keys.ToArray();
+        var choice = new ChoiceBox([.. labels.Values], Math.Max(0, Array.IndexOf(values, value)))
+        {
+            Width = Px(190),
+            Anchor = AnchorStyles.Left | AnchorStyles.Right,
+        };
+        choice.SelectedIndexChanged += index => onChange(values[index]);
+        return choice;
     }
 
-    public static Button Button(string text, Action onClick)
+    public static RoundedButton Button(string text, Action onClick)
     {
-        var button = new Button { Text = text, AutoSize = true, Anchor = AnchorStyles.Right };
+        var button = new RoundedButton { Text = text, AutoSize = true, Anchor = AnchorStyles.Right };
         button.Click += (_, _) => onClick();
         return button;
     }
@@ -107,6 +109,7 @@ internal static class Ui
     {
         var menu = new ToolStripMenuItem(text);
         ((ToolStripDropDownMenu)menu.DropDown).ShowImageMargin = false;
+        Theme.Style(menu.DropDown);
         menu.DropDownItems.AddRange(items);
         return menu;
     }
@@ -115,6 +118,7 @@ internal static class Ui
     public static ContextMenuStrip ContextMenu(params ToolStripItem[] items)
     {
         var menu = new ContextMenuStrip { ShowImageMargin = false };
+        Theme.Style(menu);
         menu.Items.AddRange(items);
         return menu;
     }
@@ -123,10 +127,5 @@ internal static class Ui
     {
         using var screen = Graphics.FromHwnd(0);
         return screen.DpiX;
-    }
-
-    private sealed record Option<T>(T Value, string Label)
-    {
-        public override string ToString() => Label;
     }
 }

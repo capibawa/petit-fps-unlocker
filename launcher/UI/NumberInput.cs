@@ -3,14 +3,14 @@ using System.ComponentModel;
 namespace PetitFpsUnlocker.UI;
 
 /// <summary>
-/// A large numeric field without spin buttons. Type a number and press Enter (or click anywhere else), or
+/// A numeric field without spin buttons. Type a number and press Enter (or click anywhere else), or
 /// step it with the arrow keys or mouse wheel; Shift steps by 10.
 /// </summary>
 /// <remarks>
-/// The text box itself has no border: the Windows 11 edit border adds an accent underline on focus.
-/// This control draws a plain one around it instead.
+/// The text box itself has no border: this control draws a rounded one around it, in the accent colour
+/// while it has focus.
 /// </remarks>
-internal sealed class FpsInput : Control
+internal sealed class NumberInput : Control
 {
     private readonly TextBox _box;
     private readonly int _min;
@@ -18,7 +18,7 @@ internal sealed class FpsInput : Control
     private int _value;
     private bool _dimmed;
 
-    public FpsInput(int min, int max, int value)
+    public NumberInput(int min, int max, int value, Font font, int width)
     {
         _min = min;
         _max = max;
@@ -32,18 +32,21 @@ internal sealed class FpsInput : Control
         {
             BorderStyle = BorderStyle.None,
             BackColor = Theme.Surface,
-            Font = new Font(DefaultFont.FontFamily, 20f),
+            Font = font,
+            ForeColor = Theme.Text,
             TextAlign = HorizontalAlignment.Center,
             MaxLength = max.ToString().Length,
-            Width = Ui.Px(80),
+            Width = width,
         };
         _box.KeyPress += OnBoxKeyPress;
         _box.KeyDown += OnBoxKeyDown;
         _box.MouseWheel += OnBoxMouseWheel;
         // LostFocus, not Leave: it also fires when another window (such as the game) is clicked.
         _box.LostFocus += (_, _) => Commit(ParsedText());
+        _box.GotFocus += (_, _) => Invalidate();
+        _box.LostFocus += (_, _) => Invalidate();
 
-        var padding = new Size(Ui.Px(8), Ui.Px(5));
+        var padding = new Size(Ui.Px(10), Ui.Px(5));
         _box.Location = new Point(padding.Width, padding.Height);
         Size = new Size(_box.Width + 2 * padding.Width, _box.Height + 2 * padding.Height);
         Controls.Add(_box);
@@ -73,7 +76,7 @@ internal sealed class FpsInput : Control
         set
         {
             _dimmed = value;
-            _box.ForeColor = value ? Theme.Muted : SystemColors.WindowText;
+            UpdateColors();
         }
     }
 
@@ -97,11 +100,20 @@ internal sealed class FpsInput : Control
         OnBoxMouseWheel(this, e);
     }
 
-    protected override void OnPaint(PaintEventArgs e)
+    protected override void OnEnabledChanged(EventArgs e)
     {
-        base.OnPaint(e);
-        using var pen = new Pen(Theme.Border);
-        e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
+        base.OnEnabledChanged(e);
+        UpdateColors();
+    }
+
+    protected override void OnPaint(PaintEventArgs e) =>
+        Theme.PaintRoundedBox(e.Graphics, this, _box.BackColor, _box.Focused ? Theme.AccentStrong : Theme.Border, Ui.Px(Theme.Radius));
+
+    private void UpdateColors()
+    {
+        _box.BackColor = Enabled ? Theme.Surface : Theme.DisabledSurface;
+        _box.ForeColor = Enabled && !_dimmed ? Theme.Text : Theme.Muted;
+        Invalidate();
     }
 
     private void OnBoxKeyPress(object? sender, KeyPressEventArgs e)

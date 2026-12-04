@@ -14,5 +14,5 @@ internal sealed class FlushLabel : Label
         TextRenderer.MeasureText(Text, Font, Size.Empty, Flags) + Padding.Size;
 
     protected override void OnPaint(PaintEventArgs e) =>
-        TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, Enabled ? ForeColor : SystemColors.GrayText, Flags);
+        TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, Enabled ? ForeColor : Theme.Muted, Flags);
 }

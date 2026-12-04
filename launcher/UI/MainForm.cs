@@ -12,13 +12,14 @@ internal sealed class MainForm : ToolWindow
 
     private static readonly int[] PresetFps = [60, 120, 144, 240];
 
-    private readonly FpsInput _fpsInput;
+    private readonly NumberInput _fpsInput;
     // Preset chips and the frame rate each picks; null is Unlimited.
-    private readonly List<(Button Chip, int? Fps)> _presets = [];
+    private readonly List<(RoundedButton Chip, int? Fps)> _presets = [];
+    private readonly StatusDot _statusDot = new();
     private readonly Label _status;
     private readonly NotifyIcon _tray;
     // Both start the game; they are disabled while it runs.
-    private readonly Button _startButton;
+    private readonly RoundedButton _startButton;
     private readonly ToolStripMenuItem _startMenuItem;
 
     private bool _launchedGame;
@@ -34,7 +35,7 @@ internal sealed class MainForm : ToolWindow
         using (var icon = typeof(MainForm).Assembly.GetManifestResourceStream("icon.ico")!)
             Icon = new Icon(icon);
 
-        _fpsInput = new FpsInput(AppSettings.MinFps, AppSettings.MaxFps, settings.FpsTarget);
+        _fpsInput = new NumberInput(AppSettings.MinFps, AppSettings.MaxFps, settings.FpsTarget, new Font(Theme.FontFamily, 20f, FontStyle.Bold), Ui.Px(80));
         _fpsInput.ValueCommitted += fps => SelectFps(fps);
         _fpsInput.SetToolTip(Tips, $"Type a frame rate ({AppSettings.MinFps}–{AppSettings.MaxFps}), or use the arrow keys or mouse wheel");
 
@@ -42,7 +43,7 @@ internal sealed class MainForm : ToolWindow
         {
             Text = "FPS",
             AutoSize = true,
-            Font = new Font(Font.FontFamily, 13f),
+            Font = new Font(Theme.FontFamily, 13f, FontStyle.Bold),
             ForeColor = Theme.Muted,
             Anchor = AnchorStyles.Left | AnchorStyles.Bottom,
             Margin = new Padding(Ui.Px(2), 0, 0, Ui.Px(6)),
@@ -57,7 +58,16 @@ internal sealed class MainForm : ToolWindow
         Tips.SetToolTip(unlimited, "No frame rate cap, and VSync off. GPU usage will be as high as the game allows.");
         chips.Controls.Add(unlimited);
 
-        _status = new FlushLabel { Margin = new Padding(3, Ui.Px(4), 3, Ui.Px(8)) };
+        _status = new FlushLabel { Margin = new Padding(Ui.Px(7), 0, 0, 0) };
+        // Centred on the first line of the text beside it.
+        _statusDot.Margin = new Padding(0, (_status.Font.Height - _statusDot.Height + 1) / 2, 0, 0);
+        var statusLine = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            WrapContents = false,
+            Margin = new Padding(3, Ui.Px(4), 3, Ui.Px(8)),
+            Controls = { _statusDot, _status },
+        };
         _startButton = Ui.Button("Start Game", StartGame).AsPrimary();
         _startMenuItem = Ui.MenuItem("Start Game", StartGame);
 
@@ -65,7 +75,7 @@ internal sealed class MainForm : ToolWindow
             [Ui.Note("Target frame rate")],
             [new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty, Controls = { _fpsInput, unit } }],
             [chips],
-            [_status],
+            [statusLine],
             [Ui.Check("Start game automatically", settings.AutoStart, value => settings.AutoStart = value, Tips,
                 "Start the game when the unlocker opens"),
              _startButton]);
@@ -179,12 +189,13 @@ internal sealed class MainForm : ToolWindow
 
     private void ShowStatus(SessionStatus status)
     {
-        _status.Text = $"●  {status.Text}";
-        _status.ForeColor = status.State switch
+        _status.Text = status.Text;
+        _status.ForeColor = status.State == SessionState.Waiting ? Theme.Muted : Theme.Text;
+        _statusDot.ForeColor = status.State switch
         {
             SessionState.Active => Theme.Success,
             SessionState.Error => Theme.Error,
-            _ => Theme.Muted,
+            _ => Theme.Idle,
         };
     }
 
@@ -199,13 +210,14 @@ internal sealed class MainForm : ToolWindow
             BeginInvoke(Close);
     }
 
-    private Button Chip(string text, int? fps)
+    private RoundedButton Chip(string text, int? fps)
     {
-        var chip = new Button
+        var chip = new RoundedButton
         {
             Text = text,
             AutoSize = true,
-            MinimumSize = new Size(Ui.Px(52), Ui.Px(30)),
+            Padding = new Padding(Ui.Px(6), 0, Ui.Px(6), 0),
+            MinimumSize = new Size(Ui.Px(54), Ui.Px(32)),
             Margin = new Padding(0, 0, Ui.Px(6), 0),
         };
         chip.Click += (_, _) => SelectFps(fps);

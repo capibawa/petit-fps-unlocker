@@ -14,6 +14,8 @@ internal abstract class ToolWindow : Form
     protected ToolWindow(string title, bool isDialog)
     {
         Text = title;
+        Theme.StyleWindow(this);
+        Theme.Style(Tips);
         AutoSize = true;
         AutoSizeMode = AutoSizeMode.GrowAndShrink;
         MaximizeBox = false;

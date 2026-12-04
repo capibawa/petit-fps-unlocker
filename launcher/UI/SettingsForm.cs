@@ -27,32 +27,34 @@ internal sealed class SettingsForm : ToolWindow
 
     private readonly AppSettings _settings;
 
-    private readonly TabControl _tabs = new();
+    // Pill tabs, like the frame rate presets, over one page shown at a time.
+    private readonly FlowLayoutPanel _tabs = new() { AutoSize = true, WrapContents = false, Margin = new Padding(3, 3, 3, Ui.Px(6)) };
+    private readonly Panel _pages = new() { Margin = Padding.Empty };
+    private readonly List<(RoundedButton Tab, Control Page)> _tabPages = [];
 
     public SettingsForm(AppSettings settings) : base("Settings", isDialog: true)
     {
         _settings = settings;
 
-        _tabs.TabPages.Add(Page("General", GeneralTab()));
-        _tabs.TabPages.Add(Page("Launch options", LaunchTab()));
+        AddPage("General", GeneralTab());
+        AddPage("Launch options", LaunchTab());
+        ShowPage(_tabPages[0].Page);
 
         // Changes apply as they are made, so there is nothing to confirm or cancel.
         var close = Ui.Button("Close", Close).AsSecondary();
         CancelButton = close;
 
-        Controls.Add(Ui.Rows(1, [_tabs], [close]));
+        Controls.Add(Ui.Rows(1, [_tabs], [_pages], [close]));
     }
 
-    // A tab control doesn't size itself to its pages, so fit it to the largest one once DPI scaling has run.
+    // The pages share one spot, sized to the largest so switching doesn't resize the window.
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
 
-        var content = _tabs.TabPages.Cast<TabPage>()
-            .Select(page => page.Controls[0].GetPreferredSize(Size.Empty))
+        _pages.Size = _tabPages
+            .Select(tab => tab.Page.GetPreferredSize(Size.Empty))
             .Aggregate((a, b) => new Size(Math.Max(a.Width, b.Width), Math.Max(a.Height, b.Height)));
-        var chrome = _tabs.Size - _tabs.DisplayRectangle.Size;
-        _tabs.Size = content + chrome;
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)
@@ -85,7 +87,7 @@ internal sealed class SettingsForm : ToolWindow
         resolution.Controls.AddRange([width, Ui.Label("×"), height]);
 
         var monitor = Ui.Number(_settings.Monitor, 0, AppSettings.MaxMonitor, value => _settings.Monitor = value);
-        Tips.SetToolTip(monitor, "0 uses the game's own choice");
+        monitor.SetToolTip(Tips, "0 uses the game's own choice");
 
         return Ui.Rows(2,
             [Ui.Note("These apply when the game is started from the unlocker.")],
@@ -96,10 +98,23 @@ internal sealed class SettingsForm : ToolWindow
             [Ui.Label("Extra arguments"), Ui.TextInput(_settings.ExtraArguments, value => _settings.ExtraArguments = value)]);
     }
 
-    private static TabPage Page(string title, Control content)
+    private void AddPage(string title, Control page)
     {
-        var page = new TabPage(title) { UseVisualStyleBackColor = true };
-        page.Controls.Add(content);
-        return page;
+        var tab = new RoundedButton { Text = title, AutoSize = true, Padding = new Padding(Ui.Px(8), 0, Ui.Px(8), 0), MinimumSize = new Size(0, Ui.Px(30)), Margin = new Padding(0, 0, Ui.Px(6), 0) };
+        tab.Click += (_, _) => ShowPage(page);
+        _tabs.Controls.Add(tab);
+
+        page.Dock = DockStyle.Fill;
+        _pages.Controls.Add(page);
+        _tabPages.Add((tab, page));
+    }
+
+    private void ShowPage(Control page)
+    {
+        foreach (var (tab, tabPage) in _tabPages)
+        {
+            Theme.StyleChip(tab, tabPage == page);
+            tabPage.Visible = tabPage == page;
+        }
     }
 }

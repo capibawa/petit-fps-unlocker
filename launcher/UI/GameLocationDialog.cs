@@ -19,11 +19,11 @@ internal sealed class GameLocationDialog : ToolWindow
         _paths = new ComboBox();
         _paths.Items.AddRange([.. found]);
         _paths.Text = GameLocator.IsGameExecutable(currentPath) ? currentPath : found.FirstOrDefault() ?? "";
-        _paths.Width = PathBoxWidth(hint.PreferredWidth, [.. found, _paths.Text]);
+        var pathField = new RoundedField(_paths);
+        pathField.Width = PathBoxWidth(hint.PreferredWidth, [.. found, _paths.Text]);
 
         var ok = Ui.Button("OK", Confirm).AsPrimary();
         var browse = Ui.Button("Browse…", Browse).AsSecondary();
-        browse.Padding = browse.Padding with { Top = 0, Bottom = 0 }; // as tall as the path box beside it
         var cancel = Ui.Button("Cancel", Close).AsSecondary();
         AcceptButton = ok;
         CancelButton = cancel;
@@ -40,7 +40,7 @@ internal sealed class GameLocationDialog : ToolWindow
         };
         buttons.Controls.AddRange([cancel, ok]);
 
-        var pathRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty, Controls = { _paths, browse } };
+        var pathRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty, Controls = { pathField, browse } };
 
         // One column: the buttons line up with the right edge of the path row above them.
         Controls.Add(Ui.Rows(1,
@@ -50,12 +50,12 @@ internal sealed class GameLocationDialog : ToolWindow
     }
 
     /// <summary>
-    /// As wide as the hint above the box, so the two line up, unless a path needs more room to show in full.
+    /// As wide as the hint above the field, so the two line up, unless a path needs more room to show in full.
     /// </summary>
     private int PathBoxWidth(int hintWidth, IEnumerable<string> paths)
     {
-        // The text sits between a small inset on the left and the drop-down arrow on the right.
-        var chrome = SystemInformation.VerticalScrollBarWidth + Ui.Px(12);
+        // The text sits between the field's padding and the drop-down arrow on the right.
+        var chrome = SystemInformation.VerticalScrollBarWidth + Ui.Px(26);
         var widestPath = paths.Select(path => TextRenderer.MeasureText(path, _paths.Font).Width).DefaultIfEmpty(0).Max();
         return Math.Max(hintWidth, widestPath + chrome);
     }
