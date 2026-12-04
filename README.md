@@ -5,7 +5,7 @@ Petit Planet caps you at 30 or 60 FPS. This tool lets you set your own limit, or
 **[Download the latest release](https://github.com/capibawa/petit-fps-unlocker/releases/latest)**
 
 > [!WARNING]
-> Using this tool breaks HoYoverse's terms of service. It has not been detected so far, but that could change with any game update. Use it at your own risk. See [Is it safe?](#is-it-safe) below.
+> This breaks HoYoverse's terms of service. Use at your own risk. See [Is it safe?](#is-it-safe) below.
 
 ## Quick start
 
@@ -29,11 +29,9 @@ Delete `PetitFpsUnlocker.exe` and the folder `%LOCALAPPDATA%\PetitFpsUnlocker`. 
 
 ## Is it safe?
 
+Like the [Genshin FPS Unlock](https://github.com/34736384/genshin-fps-unlock) tool, this unlocker modifies the game's memory, which breaks HoYoverse's terms of service. That approach has been around for years without apparent widespread anti-cheat enforcement, but there's no guarantee Petit Planet's anti-cheat will treat it the same way once it's active.
+
 Petit Planet ships two kernel anti-cheat drivers (`HoYoKProtect.sys` and `KProtect.sys`), but in game version 1.0.0 neither is loaded while the game runs.
-
-The unlocker works the same way as the well-known Genshin Impact FPS unlocker: it gets Windows to load a small helper DLL into the game, and that DLL changes the frame rate from inside. The Genshin version has been used widely for years, and HoYo is not publicly known to have acted against it.
-
-That's not a guarantee. It still breaks the terms of service, and detection could be added in any update.
 
 ## For developers
 
