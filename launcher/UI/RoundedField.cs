@@ -27,10 +27,11 @@ internal class RoundedField : Panel
         Anchor = input.Anchor;
         Margin = input.Margin;
         Padding = new Padding(HorizontalPadding / 2, VerticalPadding, HorizontalPadding / 2, VerticalPadding);
-        Size = new Size(input.Width + Padding.Horizontal, input.Height + Padding.Vertical);
+        // Without its border; the text box's own height only drops to that once it has a handle.
+        input.BorderStyle = BorderStyle.None;
+        Size = new Size(input.Width + Padding.Horizontal, input.PreferredHeight + Padding.Vertical);
 
         // Added once the field has its size, so the text box stretches with it.
-        input.BorderStyle = BorderStyle.None;
         input.Margin = Padding.Empty;
         input.Location = new Point(Padding.Left, Padding.Top);
         input.Width = Width - Padding.Horizontal;
