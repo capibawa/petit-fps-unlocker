@@ -11,7 +11,7 @@ internal static class GameLauncher
         var startInfo = new ProcessStartInfo(settings.GamePath)
         {
             WorkingDirectory = Path.GetDirectoryName(settings.GamePath),
-            Arguments = string.Join(' ', UnityArguments(settings).Append(settings.ExtraArguments.Trim()).Where(argument => argument.Length > 0)),
+            Arguments = string.Join(' ', Arguments(settings)),
             UseShellExecute = false,
         };
 
@@ -21,8 +21,9 @@ internal static class GameLauncher
             game.PriorityClass = settings.Priority;
     }
 
-    // Standard Unity player arguments: https://docs.unity3d.com/Manual/PlayerCommandLineArguments.html
-    private static IEnumerable<string> UnityArguments(AppSettings settings)
+    // Standard Unity player arguments (https://docs.unity3d.com/Manual/PlayerCommandLineArguments.html),
+    // then the user's own.
+    private static IEnumerable<string> Arguments(AppSettings settings)
     {
         string[] display = settings.DisplayMode switch
         {
@@ -41,5 +42,8 @@ internal static class GameLauncher
 
         if (settings.Monitor > 0)
             yield return $"-monitor {settings.Monitor}";
+
+        if (settings.ExtraArguments.Trim() is { Length: > 0 } extra)
+            yield return extra;
     }
 }
