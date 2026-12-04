@@ -20,8 +20,9 @@ public:
 
 	void set_target_frame_rate(int32_t fps) const;
 
-	// While disabled, keeps vSyncCount = 0 on the active quality level. Each level's own value is
-	// remembered and put back once VSync is no longer disabled. No-op if it couldn't be located.
+	// While disabled, keeps vSyncCount = 0 on the active quality level, and the sync interval the
+	// graphics device presents with at 0 too. The values they had are remembered and put back once
+	// VSync is no longer disabled. Each part that couldn't be located is skipped.
 	void set_vsync_disabled(bool disabled);
 
 private:
@@ -45,7 +46,19 @@ private:
 		std::optional<vsync_slot> resolve() const;
 	};
 
+	// Setting vSyncCount through Unity also hands it to the graphics device, which keeps its own copy
+	// and presents with that one. This is where the device keeps it: [*device_state + offset].
+	struct device_vsync_path
+	{
+		uint8_t** device_state = nullptr;
+		uint32_t sync_interval_offset = 0;
+
+		int32_t* resolve() const;
+	};
+
 	int32_t* target_frame_rate_ = nullptr;
 	vsync_path vsync_{};
+	device_vsync_path device_vsync_{};
 	std::array<std::optional<int32_t>, max_quality_levels> saved_vsync_counts_{};
+	std::optional<int32_t> saved_sync_interval_;
 };

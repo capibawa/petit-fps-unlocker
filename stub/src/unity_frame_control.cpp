@@ -38,6 +38,42 @@ namespace
 		constexpr size_t levels_at = 26;              // disp8 of the mov at 23
 		constexpr size_t vsync_count_at = 30;         // disp32 of the mov at 27
 	}
+
+	// The graphics device's VSync setter, storing the sync interval it presents with:
+	//  0: mov ebx, edx                     2: mov rcx, rax       5: mov r8, [rax]
+	//  8: call [r8 + 38h]                 12: mov rax, [device_state]
+	// 19: mov [rax + sync_interval], ebx
+	constexpr auto device_vsync_writer =
+		"8B DA 48 8B C8 4C 8B 00 41 FF 50 38 48 8B 05 ? ? ? ? 89 98 ? ? ? ?";
+
+	namespace device_vsync_operand
+	{
+		constexpr size_t device_state_instruction = 12; // the 7-byte mov
+		constexpr size_t device_state_disp = 3;
+		constexpr size_t device_state_length = 7;
+		constexpr size_t sync_interval_at = 21;         // disp32 of the mov at 19
+	}
+
+	// Keeps value at 0 while disabled, remembering what it was so it can be put back afterwards.
+	void keep_zero(int32_t& value, std::optional<int32_t>& saved, bool disabled)
+	{
+		if (disabled)
+		{
+			// Also catches the game turning VSync back on itself: that becomes the value to restore.
+			if (value != 0)
+			{
+				saved = value;
+				value = 0;
+			}
+		}
+		else if (saved)
+		{
+			// Leave it alone if the game has set its own value since.
+			if (value == 0)
+				value = *saved;
+			saved.reset();
+		}
+	}
 }
 
 std::expected<unity_frame_control, shared_state::status> unity_frame_control::locate(HMODULE unity_player)
@@ -73,6 +109,16 @@ std::expected<unity_frame_control, shared_state::status> unity_frame_control::lo
 		};
 	}
 
+	// Optional as well: without it VSync stays on wherever the game has set it through Unity.
+	if (const auto match = memory::pattern(device_vsync_writer).find_in(code))
+	{
+		using namespace device_vsync_operand;
+		control.device_vsync_ = {
+			.device_state = memory::resolve_relative<uint8_t*>(match + device_state_instruction, device_state_disp, device_state_length),
+			.sync_interval_offset = memory::read<uint32_t>(match + sync_interval_at),
+		};
+	}
+
 	return control;
 }
 
@@ -83,28 +129,11 @@ void unity_frame_control::set_target_frame_rate(int32_t fps) const
 
 void unity_frame_control::set_vsync_disabled(bool disabled)
 {
-	const auto slot = vsync_.resolve();
-	if (!slot)
-		return;
+	if (const auto slot = vsync_.resolve())
+		keep_zero(*slot->vsync_count, saved_vsync_counts_[slot->level], disabled);
 
-	auto& count = *slot->vsync_count;
-	auto& saved = saved_vsync_counts_[slot->level];
-	if (disabled)
-	{
-		// Also catches the game turning VSync back on itself: that becomes the value to restore.
-		if (count != 0)
-		{
-			saved = count;
-			count = 0;
-		}
-	}
-	else if (saved)
-	{
-		// Leave it alone if the game has set its own value since.
-		if (count == 0)
-			count = *saved;
-		saved.reset();
-	}
+	if (const auto sync_interval = device_vsync_.resolve())
+		keep_zero(*sync_interval, saved_sync_interval_, disabled);
 }
 
 // Quality settings are heap objects that can be rebuilt at runtime, so walk the chain every time.
@@ -128,4 +157,18 @@ std::optional<unity_frame_control::vsync_slot> unity_frame_control::vsync_path::
 	if (!memory::is_writable(vsync_count, sizeof(int32_t)))
 		return std::nullopt;
 	return vsync_slot{ vsync_count, current };
+}
+
+// The device state only exists once the graphics device is up, and goes away with it.
+int32_t* unity_frame_control::device_vsync_path::resolve() const
+{
+	if (!device_state || !memory::is_readable(device_state, sizeof(void*)))
+		return nullptr;
+
+	const auto state = *device_state;
+	if (!state)
+		return nullptr;
+
+	const auto sync_interval = reinterpret_cast<int32_t*>(state + sync_interval_offset);
+	return memory::is_writable(sync_interval, sizeof(int32_t)) ? sync_interval : nullptr;
 }
