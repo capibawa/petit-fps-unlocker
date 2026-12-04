@@ -54,12 +54,9 @@ internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionSta
 
     private void Sync(SharedState shared)
     {
-        // Unlimited turns VSync off too, or the game would still cap at the refresh rate.
-        shared.Publish(
-            settings.Unlimited ? SharedState.UnlimitedFps : settings.FpsTarget,
-            settings.PowerSave,
-            settings.DisableVSync || settings.Unlimited);
-        Report(SessionState.Active, settings.Unlimited ? "Active: unlimited FPS" : $"Active: {settings.FpsTarget} FPS");
+        var request = settings.FrameRateRequest;
+        shared.Publish(request);
+        Report(SessionState.Active, request.TargetFps is { } fps ? $"Active: {fps} FPS" : "Active: unlimited FPS");
     }
 
     private static async Task<Process> WaitForGameAsync(CancellationToken cancellation)

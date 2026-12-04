@@ -187,31 +187,20 @@ internal sealed class MainForm : ToolWindow
         return chip;
     }
 
-    /// <summary>The frame rate in effect; null is Unlimited.</summary>
-    private int? SelectedFps => _settings.Unlimited ? null : _settings.FpsTarget;
-
-    /// <summary>
-    /// Picks a frame rate, or Unlimited for null. Picking a number, by typing or by preset, also turns Unlimited off;
-    /// picking Unlimited keeps the last number for when it is turned off again.
-    /// </summary>
     private void SelectFps(int? fps)
     {
-        _settings.Unlimited = fps is null;
-        if (fps is { } value)
-        {
-            _settings.FpsTarget = value;
-            _fpsInput.Value = value;
-        }
+        _settings.SelectFps(fps);
         UpdateFpsControls();
     }
 
     private void UpdateFpsControls()
     {
         foreach (var (chip, fps) in _presets)
-            Theme.StyleChip(chip, fps == SelectedFps);
+            Theme.StyleChip(chip, fps == _settings.SelectedFps);
 
+        _fpsInput.Value = _settings.FpsTarget;
         // The number stays editable while Unlimited is on, dimmed to show it isn't in effect.
-        _fpsInput.Dimmed = SelectedFps is null;
+        _fpsInput.Dimmed = _settings.SelectedFps is null;
     }
 
     private void StartGame()

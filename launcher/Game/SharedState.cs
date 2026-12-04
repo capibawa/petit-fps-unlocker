@@ -15,8 +15,8 @@ internal sealed class SharedState : IDisposable
     public const int MaxFps = 1000;
     public const int BackgroundFps = 10;
 
-    /// <summary>The target that means no cap; the stub treats any value of zero or less the same way.</summary>
-    public const int UnlimitedFps = -1;
+    // The target that means no cap; the stub treats any value of zero or less the same way.
+    private const int UnlimitedFps = -1;
 
     // Field offsets. The stub owns Status; the launcher owns the rest.
     private const int StatusOffset = 0;
@@ -42,11 +42,10 @@ internal sealed class SharedState : IDisposable
         set => _view.Write(StatusOffset, (int)value);
     }
 
-    /// <param name="targetFps">Frames per second, or <see cref="UnlimitedFps"/>.</param>
-    public void Publish(int targetFps, bool powerSave, bool disableVSync)
+    public void Publish(FrameRateRequest request)
     {
-        var flags = (powerSave ? StubFlags.PowerSave : 0) | (disableVSync ? StubFlags.DisableVSync : 0);
-        _view.Write(TargetFpsOffset, targetFps);
+        var flags = (request.PowerSave ? StubFlags.PowerSave : 0) | (request.DisableVSync ? StubFlags.DisableVSync : 0);
+        _view.Write(TargetFpsOffset, request.TargetFps ?? UnlimitedFps);
         _view.Write(FlagsOffset, (int)flags);
     }
 
