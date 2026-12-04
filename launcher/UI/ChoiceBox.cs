@@ -16,7 +16,7 @@ internal sealed class ChoiceBox : Control
     private readonly IReadOnlyList<string> _items;
     private int _selectedIndex;
     private bool _isHovered;
-    // When the menu last closed because this box was clicked, so that click closes it instead of reopening it.
+    // When the menu last closed because this box was clicked.
     private long? _menuDismissedAt;
 
     public ChoiceBox(IReadOnlyList<string> items, int selectedIndex)
@@ -37,16 +37,22 @@ internal sealed class ChoiceBox : Control
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int SelectedIndex => _selectedIndex;
 
+    // How far the text sits in from the box's left edge; the open list lines its text up with it.
+    private static int TextInset => Ui.Px(10);
+    private static int ArrowWidth => Ui.Px(28);
+
+    // The menu closes as the mouse goes down, before this box hears of it: such a click was meant to close it.
+    private bool MenuJustClosedHere => Environment.TickCount64 - _menuDismissedAt <= SystemInformation.DoubleClickTime;
+
     protected override void OnPaint(PaintEventArgs e)
     {
-        var border = Focused ? Theme.AccentStrong : _isHovered && Enabled ? Theme.AccentStrong : Theme.Border;
+        var border = Focused || _isHovered && Enabled ? Theme.AccentStrong : Theme.Border;
         Theme.PaintRoundedBox(e.Graphics, this, Enabled ? Theme.Surface : Theme.DisabledSurface, border, Ui.Px(Theme.Radius));
 
-        var arrowWidth = Ui.Px(28);
-        var text = new Rectangle(Ui.Px(10), 0, Width - Ui.Px(10) - arrowWidth, Height);
+        var text = new Rectangle(TextInset, 0, Width - TextInset - ArrowWidth, Height);
         TextRenderer.DrawText(e.Graphics, _items[_selectedIndex], Font, text, Enabled ? Theme.Text : Theme.Muted, TextFlags);
 
-        var center = new PointF(Width - arrowWidth / 2f, Height / 2f);
+        var center = new PointF(Width - ArrowWidth / 2f, Height / 2f);
         var half = Ui.Px(4);
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
         using var pen = new Pen(Enabled ? Theme.Muted : Theme.Border, Ui.Px(2)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
@@ -61,8 +67,7 @@ internal sealed class ChoiceBox : Control
     {
         base.OnMouseDown(e);
         Focus();
-        // The menu closes as the mouse goes down, before this runs: that click was meant to close it.
-        if (e.Button == MouseButtons.Left && !(Environment.TickCount64 - _menuDismissedAt <= SystemInformation.DoubleClickTime))
+        if (e.Button == MouseButtons.Left && !MenuJustClosedHere)
             OpenMenu();
     }
 
@@ -152,6 +157,18 @@ internal sealed class ChoiceBox : Control
         menu.Show(this, new Point(0, Height + Ui.Px(2)));
     }
 
+    private void Step(int delta) => Pick(Math.Clamp(_selectedIndex + delta, 0, _items.Count - 1));
+
+    private void Pick(int index)
+    {
+        if (index == _selectedIndex)
+            return;
+
+        _selectedIndex = index;
+        Invalidate();
+        SelectedIndexChanged?.Invoke(index);
+    }
+
     /// <summary>
     /// The open list: one row per item, as wide as the box and with the text where the box shows it. Drawn here
     /// rather than built from menu items, which size and place their text their own way.
@@ -164,6 +181,9 @@ internal sealed class ChoiceBox : Control
         private readonly int _rowHeight;
         private int _hotIndex;
 
+        // Space above the first row and below the last.
+        private static int EdgePadding => Ui.Px(3);
+
         public ChoiceList(IReadOnlyList<string> items, int selectedIndex, Font font, int width)
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
@@ -173,7 +193,7 @@ internal sealed class ChoiceBox : Control
             Font = font;
             _selectedFont = new Font(font, FontStyle.Bold);
             _rowHeight = TextRenderer.MeasureText("Ag", font, Size.Empty, TextFormatFlags.NoPadding).Height + Ui.Px(8);
-            Size = new Size(width, _rowHeight * items.Count + 2 * Ui.Px(3));
+            Size = new Size(width, _rowHeight * items.Count + 2 * EdgePadding);
             Cursor = Cursors.Hand;
         }
 
@@ -194,8 +214,8 @@ internal sealed class ChoiceBox : Control
                     e.Graphics.SmoothingMode = SmoothingMode.Default;
                 }
 
-                // Lined up with the text in the box, which sits 10px in from its edge; the list starts 1px further in.
-                var text = row with { X = Ui.Px(10) - 1, Width = row.Width - Ui.Px(10) };
+                // Lined up with the text in the box; the list starts 1px further in, inside its border.
+                var text = row with { X = TextInset - 1, Width = row.Width - TextInset };
                 TextRenderer.DrawText(e.Graphics, _items[index], index == _selectedIndex ? _selectedFont : Font, text, Theme.Text, TextFlags);
             }
         }
@@ -240,12 +260,12 @@ internal sealed class ChoiceBox : Control
             base.Dispose(disposing);
         }
 
-        private Rectangle RowBounds(int index) => new(0, Ui.Px(3) + index * _rowHeight, Width, _rowHeight);
+        private Rectangle RowBounds(int index) => new(0, EdgePadding + index * _rowHeight, Width, _rowHeight);
 
         private int IndexAt(Point point)
         {
-            var index = (point.Y - Ui.Px(3)) / _rowHeight;
-            return point.Y >= Ui.Px(3) && index < _items.Count ? index : -1;
+            var index = (point.Y - EdgePadding) / _rowHeight;
+            return point.Y >= EdgePadding && index < _items.Count ? index : -1;
         }
 
         private void SetHot(int index)
@@ -256,17 +276,5 @@ internal sealed class ChoiceBox : Control
             _hotIndex = index;
             Invalidate();
         }
-    }
-
-    private void Step(int delta) => Pick(Math.Clamp(_selectedIndex + delta, 0, _items.Count - 1));
-
-    private void Pick(int index)
-    {
-        if (index == _selectedIndex)
-            return;
-
-        _selectedIndex = index;
-        Invalidate();
-        SelectedIndexChanged?.Invoke(index);
     }
 }

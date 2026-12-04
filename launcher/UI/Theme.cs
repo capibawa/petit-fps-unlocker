@@ -134,6 +134,37 @@ internal static class Theme
             Outlined(chip);
     }
 
+    /// <summary>A rounded rectangle inside <paramref name="bounds"/>.</summary>
+    public static GraphicsPath RoundedRectangle(RectangleF bounds, float radius)
+    {
+        var diameter = Math.Min(2 * radius, Math.Min(bounds.Width, bounds.Height));
+        var path = new GraphicsPath();
+        path.AddArc(bounds.X, bounds.Y, diameter, diameter, 180, 90);
+        path.AddArc(bounds.Right - diameter, bounds.Y, diameter, diameter, 270, 90);
+        path.AddArc(bounds.Right - diameter, bounds.Bottom - diameter, diameter, diameter, 0, 90);
+        path.AddArc(bounds.X, bounds.Bottom - diameter, diameter, diameter, 90, 90);
+        path.CloseFigure();
+        return path;
+    }
+
+    /// <summary>
+    /// Paints <paramref name="control"/> as a rounded box with a 1px border, filling the corners outside it with
+    /// its parent's colour so they blend in.
+    /// </summary>
+    public static void PaintRoundedBox(Graphics graphics, Control control, Color fill, Color border, float radius)
+    {
+        graphics.Clear(control.Parent?.BackColor ?? Background);
+        graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+        using var path = RoundedRectangle(new RectangleF(0.5f, 0.5f, control.Width - 1.5f, control.Height - 1.5f), radius);
+        using (var brush = new SolidBrush(fill))
+            graphics.FillPath(brush, path);
+        using (var pen = new Pen(border))
+            graphics.DrawPath(pen, path);
+
+        graphics.SmoothingMode = SmoothingMode.Default;
+    }
+
     // Action buttons share a minimum size, so OK and Cancel come out the same.
     private static RoundedButton Sized(RoundedButton button)
     {
@@ -180,37 +211,6 @@ internal static class Theme
 
     private static void SetWindowAttribute(nint hwnd, uint attribute, int value) =>
         NativeMethods.DwmSetWindowAttribute(hwnd, attribute, value, sizeof(int));
-
-    /// <summary>A rounded rectangle inside <paramref name="bounds"/>.</summary>
-    public static GraphicsPath RoundedRectangle(RectangleF bounds, float radius)
-    {
-        var diameter = Math.Min(2 * radius, Math.Min(bounds.Width, bounds.Height));
-        var path = new GraphicsPath();
-        path.AddArc(bounds.X, bounds.Y, diameter, diameter, 180, 90);
-        path.AddArc(bounds.Right - diameter, bounds.Y, diameter, diameter, 270, 90);
-        path.AddArc(bounds.Right - diameter, bounds.Bottom - diameter, diameter, diameter, 0, 90);
-        path.AddArc(bounds.X, bounds.Bottom - diameter, diameter, diameter, 90, 90);
-        path.CloseFigure();
-        return path;
-    }
-
-    /// <summary>
-    /// Paints <paramref name="control"/> as a rounded box with a 1px border, filling the corners outside it with
-    /// its parent's colour so they blend in.
-    /// </summary>
-    public static void PaintRoundedBox(Graphics graphics, Control control, Color fill, Color border, float radius)
-    {
-        graphics.Clear(control.Parent?.BackColor ?? Background);
-        graphics.SmoothingMode = SmoothingMode.AntiAlias;
-
-        using var path = RoundedRectangle(new RectangleF(0.5f, 0.5f, control.Width - 1.5f, control.Height - 1.5f), radius);
-        using (var brush = new SolidBrush(fill))
-            graphics.FillPath(brush, path);
-        using (var pen = new Pen(border))
-            graphics.DrawPath(pen, path);
-
-        graphics.SmoothingMode = SmoothingMode.Default;
-    }
 
     /// <summary>Menus in the theme's colours, with rounded highlights.</summary>
     private sealed class MenuRenderer() : ToolStripProfessionalRenderer(new MenuColors())
