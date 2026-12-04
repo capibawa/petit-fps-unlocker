@@ -58,7 +58,7 @@ internal sealed class SettingsForm : ToolWindow
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
         _settings.Normalize();
-        SettingsStore.Save(_settings);
+        SaveSettings(_settings);
         base.OnFormClosed(e);
     }
 

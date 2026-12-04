@@ -31,16 +31,11 @@ internal static class SettingsStore
         return settings;
     }
 
+    /// <exception cref="IOException">The file could not be written.</exception>
+    /// <exception cref="UnauthorizedAccessException">The folder or file is not writable.</exception>
     public static void Save(AppSettings settings)
     {
-        try
-        {
-            Directory.CreateDirectory(AppPaths.DataDirectory);
-            File.WriteAllText(AppPaths.ConfigFile, JsonSerializer.Serialize(settings, JsonOptions));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            MessageBox.Show($"Could not save settings:\n{e.Message}", Application.ProductName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        }
+        Directory.CreateDirectory(AppPaths.DataDirectory);
+        File.WriteAllText(AppPaths.ConfigFile, JsonSerializer.Serialize(settings, JsonOptions));
     }
 }

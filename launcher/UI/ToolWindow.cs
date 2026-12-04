@@ -1,3 +1,5 @@
+using PetitFpsUnlocker.Settings;
+
 namespace PetitFpsUnlocker.UI;
 
 /// <summary>
@@ -27,6 +29,19 @@ internal abstract class ToolWindow : Form
         {
             FormBorderStyle = FormBorderStyle.FixedSingle;
             StartPosition = FormStartPosition.CenterScreen;
+        }
+    }
+
+    /// <summary>Saves <paramref name="settings"/>, telling the user if that fails.</summary>
+    protected void SaveSettings(AppSettings settings)
+    {
+        try
+        {
+            SettingsStore.Save(settings);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, $"Could not save settings:\n{e.Message}", Application.ProductName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 

@@ -135,7 +135,7 @@ internal sealed class MainForm : ToolWindow
         _shutdown.Cancel();
         _tray.Icon?.Dispose();
         _tray.Dispose();
-        SettingsStore.Save(_settings);
+        SaveSettings(_settings);
         base.OnFormClosed(e);
     }
 
@@ -250,7 +250,7 @@ internal sealed class MainForm : ToolWindow
             return false;
 
         _settings.GamePath = dialog.SelectedPath;
-        SettingsStore.Save(_settings);
+        SaveSettings(_settings);
         return true;
     }
 
