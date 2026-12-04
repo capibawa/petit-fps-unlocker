@@ -6,9 +6,8 @@ using PetitFpsUnlocker.Interop;
 namespace PetitFpsUnlocker.Game;
 
 /// <summary>
-/// Gets the stub DLL loaded into the game. The game's anti-cheat blocks opening its process for
-/// writing, so instead the stub is installed as a message hook on the game's UI thread: Windows
-/// itself loads it into the game the next time that thread handles a message.
+/// Gets the stub DLL loaded into the game by installing it as a <c>WH_GETMESSAGE</c> hook on the
+/// game's UI thread. Windows loads the stub into the game the next time that thread handles a message.
 /// </summary>
 internal static class StubInjector
 {

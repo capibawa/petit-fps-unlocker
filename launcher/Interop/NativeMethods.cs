@@ -65,7 +65,7 @@ internal static partial class NativeMethods
 
     /// <summary>
     /// The executable path of a running process. Unlike <c>Process.MainModule</c>, this only needs
-    /// query access, which the game's anti-cheat still grants.
+    /// limited query access.
     /// </summary>
     public static unsafe string? GetProcessPath(int processId)
     {

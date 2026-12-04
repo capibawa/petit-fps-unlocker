@@ -32,9 +32,9 @@ Delete `PetitFpsUnlocker.exe` and the folder `%LOCALAPPDATA%\PetitFpsUnlocker`. 
 
 ## Is it safe?
 
-Petit Planet uses HoYo's kernel anti-cheat (`HoYoKProtect.sys`), which blocks other programs from changing the game's memory directly.
+Petit Planet ships two kernel anti-cheat drivers (`HoYoKProtect.sys` and `KProtect.sys`), but in game version 1.0.0 neither is loaded while the game runs. A future update could turn them on, and that may change whether this unlocker keeps working or gets noticed.
 
-The unlocker works the same way as the well-known Genshin Impact FPS unlocker: it gets Windows to load a small helper DLL into the game, and that DLL changes the frame rate from inside. The Genshin version has been used widely for years, and HoYo is not publicly known to have acted against it. Petit Planet's anti-cheat hasn't reacted to this unlocker in testing either.
+The unlocker works the same way as the well-known Genshin Impact FPS unlocker: it gets Windows to load a small helper DLL into the game, and that DLL changes the frame rate from inside. The Genshin version has been used widely for years, and HoYo is not publicly known to have acted against it.
 
 That's not a guarantee. It still breaks the terms of service, and detection could be added in any update.
 
@@ -54,7 +54,7 @@ This builds everything into `dist\PetitFpsUnlocker.exe`. If the build fails beca
 
 The project has two parts:
 
-- **`launcher/`** (C#, WinForms) is the app you see. It finds and starts the game, then installs the stub. Because the anti-cheat blocks writing to the game's process, the stub is installed as a `WH_GETMESSAGE` hook on the game's UI thread, so Windows loads it into the game itself. The launcher and stub share 12 bytes of memory to pass settings (`launcher/Game/SharedState.cs`, `stub/src/shared_state.h`).
+- **`launcher/`** (C#, WinForms) is the app you see. It finds and starts the game, then installs the stub. The stub is installed as a `WH_GETMESSAGE` hook on the game's UI thread, so Windows loads it into the game itself. The launcher and stub share 12 bytes of memory to pass settings (`launcher/Game/SharedState.cs`, `stub/src/shared_state.h`).
 - **`stub/`** (C++) runs inside the game. It finds Unity's frame rate settings in `UnityPlayer.dll` by searching for byte patterns, then keeps writing your settings to them.
 
 <details>
