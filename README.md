@@ -1,49 +1,62 @@
 # Petit Planet FPS Unlocker
 
-Petit Planet ships with 30 and 60 FPS options. This unlocker lets you set any frame rate from 10 to 1000, or remove the limit entirely.
+Petit Planet only lets you pick 30 or 60 FPS. This tool lets you pick any frame rate from 10 to 1000, or remove the cap completely.
 
-It is a rewrite of [34736384/genshin-fps-unlock](https://github.com/34736384/genshin-fps-unlock) (MIT), adapted to Petit Planet.
+It is based on [genshin-fps-unlock](https://github.com/34736384/genshin-fps-unlock) by 34736384 (MIT), rewritten for Petit Planet.
 
-## Use
+> [!WARNING]
+> Using this tool breaks HoYoverse's terms of service. It has not been detected so far, but that could change with any game update. Use it at your own risk. See [Is it safe?](#is-it-safe) below.
 
-1. Put `PetitFpsUnlocker.exe` in a folder **outside** the game folder. It needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
-2. Run it and approve the admin prompt. The game runs elevated, so the unlocker has to as well.
-3. Type a **Target frame rate** or pick a preset, or click **Unlimited**. Then click **Start Game**, or start the game however you like. The unlocker attaches to a running game by itself.
+## Quick start
 
-The status line shows what it is doing: waiting for the game, attaching, active, or the reason it failed.
+1. Install the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) if you don't have it.
+2. Put `PetitFpsUnlocker.exe` in its own folder. **Don't put it inside the game folder.**
+3. Run it and click **Yes** on the admin prompt. (The game runs as admin, so the unlocker must too.)
+4. Enter the frame rate you want, or click **Unlimited**.
+5. Click **Start Game**. If the game is already running, the unlocker finds it on its own.
 
-| Setting | Where | Effect |
-|---|---|---|
-| Target frame rate | Main window | Applied 16 times a second, so the game's own 30/60 option can't override it |
-| Unlimited | Main window | No cap, and VSync off |
-| Disable VSync | Settings → General | Needed to go above your monitor's refresh rate |
-| Power saving | Settings → General | 10 FPS while the game isn't the active window |
-| Priority, display mode, resolution, monitor, extra arguments | Settings → Launch options | Only when the unlocker starts the game |
+The status line at the bottom tells you what's happening: waiting for the game, active, or what went wrong.
 
-Settings are saved in `%LOCALAPPDATA%\PetitFpsUnlocker\config.json`. The stub DLL is unpacked to the same folder;
-older copies are removed automatically. Delete that folder to remove everything the unlocker left behind.
+## Tips
 
-## Anti-cheat
+- **Going above your monitor's refresh rate?** Turn on **Disable VSync** in Settings. (**Unlimited** does this for you.)
+- **Want to save power?** Turn on **Power saving** in Settings to drop to 10 FPS when the game is in the background.
+- The game's own 30/60 setting won't override yours. The unlocker keeps reapplying your choice.
+- Options under **Settings → Launch options** (resolution, monitor, and so on) only apply when you start the game from the unlocker.
 
-Petit Planet ships HoYo's kernel anti-cheat (`HoYoKProtect.sys`). It stops other programs from opening
-the game's process to read or write its memory.
+## Uninstalling
 
-The Genshin Impact FPS Unlocker works the same way: it loads a small DLL into the game through a
-Windows message hook, and that DLL changes the frame rate from inside the game. HoYo's anti-cheat in
-Genshin seems to tolerate this: the tool has been widely used for years, and HoYo is not publicly known to act against it.
-Petit Planet's protection has not reacted to this unlocker in testing so far.
+Delete `PetitFpsUnlocker.exe` and the folder `%LOCALAPPDATA%\PetitFpsUnlocker`. That folder holds your settings and is the only other place the unlocker writes to.
 
-That is not a guarantee. Changing the game's memory still breaks HoYoverse's terms of service, and
-the anti-cheat could start detecting it in any update. Use it at your own risk.
+## Is it safe?
 
-## How it works
+Petit Planet uses HoYo's kernel anti-cheat (`HoYoKProtect.sys`), which blocks other programs from changing the game's memory directly.
 
-- **`launcher/`** (C#, WinForms): finds the game, launches it, and installs the stub. The anti-cheat
-  blocks opening the game's process for writing. So the stub is installed as a `WH_GETMESSAGE` hook
-  on the game's UI thread, and Windows loads it into the game. The two talk through 12 bytes of
-  shared memory (`launcher/Game/SharedState.cs`, `stub/src/shared_state.h`).
-- **`stub/`** (C++): runs inside the game. It finds Unity's frame pacing variables in
-  `UnityPlayer.dll` by signature, then keeps writing the launcher's settings to them.
+The unlocker works the same way as the well-known Genshin Impact FPS unlocker: it gets Windows to load a small helper DLL into the game, and that DLL changes the frame rate from inside. The Genshin version has been used widely for years, and HoYo is not publicly known to have acted against it. Petit Planet's anti-cheat hasn't reacted to this unlocker in testing either.
+
+That's not a guarantee. It still breaks the terms of service, and detection could be added in any update.
+
+## For developers
+
+### Building
+
+You need Visual Studio 2026 with **Desktop development with C++** (v145 toolset) and the .NET 10 SDK. Then run:
+
+```powershell
+.\build.ps1
+```
+
+This builds everything into `dist\PetitFpsUnlocker.exe`. If the build fails because of the 260-character path limit, use a short build folder: `.\build.ps1 -BuildDir C:\b`.
+
+### How it works
+
+The project has two parts:
+
+- **`launcher/`** (C#, WinForms) is the app you see. It finds and starts the game, then installs the stub. Because the anti-cheat blocks writing to the game's process, the stub is installed as a `WH_GETMESSAGE` hook on the game's UI thread, so Windows loads it into the game itself. The launcher and stub share 12 bytes of memory to pass settings (`launcher/Game/SharedState.cs`, `stub/src/shared_state.h`).
+- **`stub/`** (C++) runs inside the game. It finds Unity's frame rate settings in `UnityPlayer.dll` by searching for byte patterns, then keeps writing your settings to them.
+
+<details>
+<summary>Technical details: signatures and offsets</summary>
 
 Petit Planet uses an unmodified Unity 2022.3.43f1 `UnityPlayer.dll`. In its frame limiter,
 `targetFrameRate` is a global int that two instructions read right after the call that turns
@@ -66,26 +79,12 @@ In game version 1.0.0 these resolve to `UnityPlayer.dll+0x1E01E60` (`targetFrame
 (`QualitySettings*`). The quality level layout there is current at +0x6C, levels at +0x28, stride
 0x150 and `vSyncCount` at +0x8C.
 
+</details>
+
 ### After a game update
 
-If the status line says **outdated pattern**, `UnityPlayer.dll` has changed. Find the frame limiter
-in the new DLL. It is the code that loads a global int with `movd` and `cvtdq2ps` right after
-calling the vSyncCount-to-frame-time helper. Then update the signatures in
-`stub/src/unity_frame_control.cpp`.
-
-## Build
-
-You need Visual Studio 2026 with **Desktop development with C++** (v145 toolset) and the .NET 10 SDK.
-
-```powershell
-.\build.ps1
-```
-
-This builds the stub, embeds it in the launcher, and writes `dist\PetitFpsUnlocker.exe`.
-If the repo is deep enough to hit the 260-character path limit, pass a short build folder:
-`.\build.ps1 -BuildDir C:\b`.
+If the status line says **outdated pattern**, the game's `UnityPlayer.dll` has changed and the byte patterns need updating. Find the frame limiter in the new DLL (the code that loads a global int with `movd` and `cvtdq2ps` right after calling the vSyncCount-to-frame-time helper), then update the signatures in `stub/src/unity_frame_control.cpp`.
 
 ## License
 
-[MIT](LICENSE). It includes code adapted from [genshin-fps-unlock](https://github.com/34736384/genshin-fps-unlock)
-by 34736384, which is also MIT licensed.
+[MIT](LICENSE). Includes code adapted from [genshin-fps-unlock](https://github.com/34736384/genshin-fps-unlock) by 34736384, also MIT licensed.
