@@ -29,11 +29,9 @@ internal static class Ui
 
         // Rows take their content's height; a trailing empty row soaks up any extra space.
         for (var row = 0; row < rows.Length; row++)
-            grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-
-        for (var row = 0; row < rows.Length; row++)
         {
+            grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
             var cells = rows[row];
             for (var column = 0; column < cells.Length; column++)
             {
@@ -42,6 +40,7 @@ internal static class Ui
                     grid.SetColumnSpan(cells[column], columns - column);
             }
         }
+        grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         return grid;
     }
