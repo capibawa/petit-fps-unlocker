@@ -30,7 +30,7 @@ internal sealed class MainForm : ToolWindow
             Icon = new Icon(icon);
 
         _fpsInput = new FpsInput(AppSettings.MinFps, AppSettings.MaxFps, settings.FpsTarget);
-        _fpsInput.ValueCommitted += SetFps;
+        _fpsInput.ValueCommitted += fps => SelectFps(fps);
         _fpsInput.SetToolTip(Tips, $"Type a frame rate ({AppSettings.MinFps}–{AppSettings.MaxFps}), or use the arrow keys or mouse wheel");
 
         var unit = new Label
@@ -182,39 +182,36 @@ internal sealed class MainForm : ToolWindow
             MinimumSize = new Size(Ui.Px(52), Ui.Px(30)),
             Margin = new Padding(0, 0, Ui.Px(6), 0),
         };
-        chip.Click += (_, _) =>
-        {
-            if (fps is { } value)
-                SetFps(value);
-            else
-                SetUnlimited();
-        };
+        chip.Click += (_, _) => SelectFps(fps);
         _presets.Add((chip, fps));
         return chip;
     }
 
-    /// <summary>Picking a number, by typing or by preset, also turns Unlimited off.</summary>
-    private void SetFps(int fps)
-    {
-        _settings.FpsTarget = fps;
-        _settings.Unlimited = false;
-        _fpsInput.Value = fps;
-        UpdateFpsControls();
-    }
+    /// <summary>The frame rate in effect; null is Unlimited.</summary>
+    private int? SelectedFps => _settings.Unlimited ? null : _settings.FpsTarget;
 
-    private void SetUnlimited()
+    /// <summary>
+    /// Picks a frame rate, or Unlimited for null. Picking a number, by typing or by preset, also turns Unlimited off;
+    /// picking Unlimited keeps the last number for when it is turned off again.
+    /// </summary>
+    private void SelectFps(int? fps)
     {
-        _settings.Unlimited = true;
+        _settings.Unlimited = fps is null;
+        if (fps is { } value)
+        {
+            _settings.FpsTarget = value;
+            _fpsInput.Value = value;
+        }
         UpdateFpsControls();
     }
 
     private void UpdateFpsControls()
     {
         foreach (var (chip, fps) in _presets)
-            Theme.StyleChip(chip, fps is { } value ? !_settings.Unlimited && value == _settings.FpsTarget : _settings.Unlimited);
+            Theme.StyleChip(chip, fps == SelectedFps);
 
         // The number stays editable while Unlimited is on, dimmed to show it isn't in effect.
-        _fpsInput.Dimmed = _settings.Unlimited;
+        _fpsInput.Dimmed = SelectedFps is null;
     }
 
     private void StartGame()
