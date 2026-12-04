@@ -3,7 +3,7 @@ using System.ComponentModel;
 namespace PetitFpsUnlocker.UI;
 
 /// <summary>
-/// A large numeric field without spin buttons. Type a number and press Enter (or click away), or
+/// A large numeric field without spin buttons. Type a number and press Enter (or click anywhere else), or
 /// step it with the arrow keys or mouse wheel; Shift steps by 10.
 /// </summary>
 /// <remarks>
@@ -40,7 +40,8 @@ internal sealed class FpsInput : Control
         _box.KeyPress += OnBoxKeyPress;
         _box.KeyDown += OnBoxKeyDown;
         _box.MouseWheel += OnBoxMouseWheel;
-        _box.Leave += (_, _) => Commit(ParsedText());
+        // LostFocus, not Leave: it also fires when another window (such as the game) is clicked.
+        _box.LostFocus += (_, _) => Commit(ParsedText());
 
         var padding = new Size(Ui.Px(8), Ui.Px(5));
         _box.Location = new Point(padding.Width, padding.Height);

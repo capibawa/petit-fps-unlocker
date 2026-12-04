@@ -91,6 +91,21 @@ internal sealed class MainForm : ToolWindow
         _tray.DoubleClick += (_, _) => RestoreFromTray();
 
         UpdateFpsControls();
+        ClearFocusOnClick(this);
+    }
+
+    /// <summary>
+    /// Makes a click on <paramref name="parent"/>'s empty space or labels take focus off the number, which commits it.
+    /// They can't take focus themselves, so the number would otherwise keep it.
+    /// </summary>
+    private void ClearFocusOnClick(Control parent)
+    {
+        parent.MouseDown += (_, _) => ActiveControl = null;
+        foreach (Control control in parent.Controls)
+        {
+            if (control is Label or Panel)
+                ClearFocusOnClick(control);
+        }
     }
 
     public void RestoreFromTray()
