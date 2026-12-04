@@ -27,6 +27,17 @@ namespace
 	// 23: mov rax, [rdx + levels]         27: mov reg, [rcx + rax + vSyncCount]
 	constexpr auto vsync_reader =
 		"48 8B 15 ? ? ? ? 48 85 D2 74 ? 48 63 42 ? 48 69 C8 ? ? ? ? 48 8B 42 ? 8B ? 01 ? ? ? ?";
+
+	// Byte positions of each operand inside a vsync_reader match.
+	namespace vsync_operand
+	{
+		constexpr size_t quality_settings_at = 3;     // disp32 of the 7-byte mov at 0
+		constexpr size_t quality_settings_length = 7;
+		constexpr size_t current_level_at = 15;       // disp8 of the movsxd at 12
+		constexpr size_t level_stride_at = 19;        // imm32 of the imul at 16
+		constexpr size_t levels_at = 26;              // disp8 of the mov at 23
+		constexpr size_t vsync_count_at = 30;         // disp32 of the mov at 27
+	}
 }
 
 std::expected<unity_frame_control, shared_state::status> unity_frame_control::locate(HMODULE unity_player)
@@ -52,12 +63,13 @@ std::expected<unity_frame_control, shared_state::status> unity_frame_control::lo
 	// Optional: without it "Disable VSync" does nothing, but the frame rate cap still works.
 	if (const auto match = memory::pattern(vsync_reader).find_in(code))
 	{
+		using namespace vsync_operand;
 		control.vsync_ = {
-			.quality_settings = memory::resolve_relative<uint8_t*>(match, 3, 7),
-			.current_level_offset = match[15],
-			.levels_offset = match[26],
-			.level_stride = *reinterpret_cast<const uint32_t*>(match + 19),
-			.vsync_count_offset = *reinterpret_cast<const uint32_t*>(match + 30),
+			.quality_settings = memory::resolve_relative<uint8_t*>(match, quality_settings_at, quality_settings_length),
+			.current_level_offset = match[current_level_at],
+			.levels_offset = match[levels_at],
+			.level_stride = memory::read<uint32_t>(match + level_stride_at),
+			.vsync_count_offset = memory::read<uint32_t>(match + vsync_count_at),
 		};
 	}
 

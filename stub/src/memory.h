@@ -10,12 +10,19 @@ namespace memory
 	// The bytes of one PE section of a loaded module, or an empty span if it has none by that name.
 	std::span<uint8_t> section(HMODULE module, std::string_view name);
 
+	// The value of type T stored at `at`, which need not be aligned.
+	template <typename T>
+	T read(const uint8_t* at)
+	{
+		return *reinterpret_cast<const T*>(at);
+	}
+
 	// Resolves a RIP-relative operand: the 32-bit displacement at `instruction + disp_offset`
 	// is relative to the end of the instruction, `instruction + length`.
 	template <typename T>
 	T* resolve_relative(const uint8_t* instruction, size_t disp_offset, size_t length)
 	{
-		const auto disp = *reinterpret_cast<const int32_t*>(instruction + disp_offset);
+		const auto disp = read<int32_t>(instruction + disp_offset);
 		return reinterpret_cast<T*>(const_cast<uint8_t*>(instruction) + length + disp);
 	}
 
