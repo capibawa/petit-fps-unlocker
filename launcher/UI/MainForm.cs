@@ -110,7 +110,7 @@ internal sealed class MainForm : ToolWindow
         _ = RunSessionAsync();
 
         // A game that is already open gets attached to like any other; only a manual start warns about it.
-        if (_settings.AutoStart && !GameLauncher.IsRunning())
+        if (_settings.AutoStart && !GameLocator.IsGameRunning())
             StartGame();
         else if (_settings.StartMinimized)
             BeginInvoke(MinimizeToTray);
@@ -219,7 +219,7 @@ internal sealed class MainForm : ToolWindow
         if (!GameLocator.IsGameExecutable(_settings.GamePath) && !ChooseGameLocation())
             return;
 
-        if (GameLauncher.IsRunning())
+        if (GameLocator.IsGameRunning())
         {
             MessageBox.Show(this, "The game is already running.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;

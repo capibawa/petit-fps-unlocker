@@ -5,12 +5,6 @@ namespace PetitFpsUnlocker.Game;
 
 internal static class GameLauncher
 {
-    public static bool IsRunning()
-    {
-        using var game = GameLocator.FindRunningGame();
-        return game is not null;
-    }
-
     /// <summary>Starts the game with the configured Unity command line and process priority.</summary>
     public static void Start(AppSettings settings)
     {

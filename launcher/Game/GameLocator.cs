@@ -29,6 +29,13 @@ internal static class GameLocator
         return processes.FirstOrDefault();
     }
 
+    /// <summary>Whether the game is running, from any install.</summary>
+    public static bool IsGameRunning()
+    {
+        using var game = FindRunningGame();
+        return game is not null;
+    }
+
     /// <summary>Every install found via HoYoPlay, a running game or the default location.</summary>
     public static IReadOnlyList<string> FindInstallations() =>
         FromHoYoPlay()
