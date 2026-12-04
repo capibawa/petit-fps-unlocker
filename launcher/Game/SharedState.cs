@@ -27,7 +27,6 @@ internal sealed class SharedState : IDisposable
     [Flags]
     private enum StubFlags
     {
-        None = 0,
         PowerSave = 1 << 0,
         DisableVSync = 1 << 1,
     }
