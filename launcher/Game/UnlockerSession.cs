@@ -27,29 +27,38 @@ internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionSta
     {
         using var shared = new SharedState();
 
-        while (!cancellation.IsCancellationRequested)
+        // Ends only by cancellation, which every await below observes.
+        while (true)
         {
             Report(SessionState.Waiting, "Waiting for the game…");
             using var game = await WaitForGameAsync(cancellation);
 
-            var attached = await AttachAsync(game, shared, cancellation);
-            while (!game.HasExited)
+            if (await AttachAsync(game, shared, cancellation))
             {
-                if (attached)
+                while (!game.HasExited)
                 {
-                    // Unlimited turns VSync off too, or the game would still cap at the refresh rate.
-                    shared.Publish(
-                        settings.Unlimited ? SharedState.UnlimitedFps : settings.FpsTarget,
-                        settings.PowerSave,
-                        settings.DisableVSync || settings.Unlimited);
-                    Report(SessionState.Active, settings.Unlimited ? "Active: unlimited FPS" : $"Active: {settings.FpsTarget} FPS");
+                    Sync(shared);
+                    await Task.Delay(SyncInterval, cancellation);
                 }
-                await Task.Delay(SyncInterval, cancellation);
+            }
+            else
+            {
+                await game.WaitForExitAsync(cancellation);
             }
 
             shared.Status = StubStatus.None;
             GameExited?.Invoke();
         }
+    }
+
+    private void Sync(SharedState shared)
+    {
+        // Unlimited turns VSync off too, or the game would still cap at the refresh rate.
+        shared.Publish(
+            settings.Unlimited ? SharedState.UnlimitedFps : settings.FpsTarget,
+            settings.PowerSave,
+            settings.DisableVSync || settings.Unlimited);
+        Report(SessionState.Active, settings.Unlimited ? "Active: unlimited FPS" : $"Active: {settings.FpsTarget} FPS");
     }
 
     private static async Task<Process> WaitForGameAsync(CancellationToken cancellation)
