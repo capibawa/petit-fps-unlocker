@@ -125,10 +125,9 @@ internal static class Theme
         return Sized(button);
     }
 
-    /// <summary>A pill-shaped toggle for picking one of a few options: filled when selected, outlined otherwise.</summary>
+    /// <summary>A chip from <see cref="Ui.Chip"/>: filled when selected, outlined otherwise.</summary>
     public static void StyleChip(RoundedButton chip, bool selected)
     {
-        chip.Pill = true;
         if (selected)
             Filled(chip);
         else

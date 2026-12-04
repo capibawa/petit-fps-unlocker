@@ -212,15 +212,7 @@ internal sealed class MainForm : ToolWindow
 
     private RoundedButton Chip(string text, int? fps)
     {
-        var chip = new RoundedButton
-        {
-            Text = text,
-            AutoSize = true,
-            Padding = new Padding(Ui.Px(6), 0, Ui.Px(6), 0),
-            MinimumSize = new Size(Ui.Px(54), Ui.Px(32)),
-            Margin = new Padding(0, 0, Ui.Px(6), 0),
-        };
-        chip.Click += (_, _) => SelectFps(fps);
+        var chip = Ui.Chip(text, () => SelectFps(fps));
         _presets.Add((chip, fps));
         return chip;
     }

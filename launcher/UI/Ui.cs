@@ -102,6 +102,25 @@ internal static class Ui
         return button;
     }
 
+    /// <summary>
+    /// A pill-shaped toggle, one of a row of them: the frame rate presets, or the Settings tabs. Style it with
+    /// <see cref="Theme.StyleChip"/>.
+    /// </summary>
+    public static RoundedButton Chip(string text, Action onClick)
+    {
+        var chip = new RoundedButton
+        {
+            Text = text,
+            AutoSize = true,
+            Pill = true,
+            Padding = new Padding(Px(8), 0, Px(8), 0),
+            MinimumSize = new Size(Px(54), Px(32)),
+            Margin = new Padding(0, 0, Px(6), 0),
+        };
+        chip.Click += (_, _) => onClick();
+        return chip;
+    }
+
     public static ToolStripMenuItem MenuItem(string text, Action onClick) => new(text, null, (_, _) => onClick());
 
     /// <summary>A top-level menu. Its items have no icons, so it drops the empty icon column on their left.</summary>

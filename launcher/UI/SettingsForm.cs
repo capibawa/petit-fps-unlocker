@@ -100,8 +100,7 @@ internal sealed class SettingsForm : ToolWindow
 
     private void AddPage(string title, Control page)
     {
-        var tab = new RoundedButton { Text = title, AutoSize = true, Padding = new Padding(Ui.Px(8), 0, Ui.Px(8), 0), MinimumSize = new Size(0, Ui.Px(30)), Margin = new Padding(0, 0, Ui.Px(6), 0) };
-        tab.Click += (_, _) => ShowPage(page);
+        var tab = Ui.Chip(title, () => ShowPage(page));
         _tabs.Controls.Add(tab);
 
         page.Dock = DockStyle.Fill;
