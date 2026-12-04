@@ -17,7 +17,20 @@ internal static class StubInjector
 
     /// <summary>Loads the stub into the process that owns <paramref name="gameWindow"/>.</summary>
     /// <returns>The installed hook. Dispose it once the stub reports in: the stub pins itself, so it stays loaded.</returns>
+    /// <exception cref="StubInjectionException">The stub could not be written to disk, loaded or hooked in.</exception>
     public static IDisposable Inject(nint gameWindow)
+    {
+        try
+        {
+            return InstallHook(gameWindow);
+        }
+        catch (Exception e) when (e is Win32Exception or DllNotFoundException or EntryPointNotFoundException or IOException or UnauthorizedAccessException)
+        {
+            throw new StubInjectionException(e);
+        }
+    }
+
+    private static HookHandle InstallHook(nint gameWindow)
     {
         var stub = ExtractStub();
         nint library = 0;
@@ -139,3 +152,6 @@ internal static class StubInjector
         }
     }
 }
+
+/// <summary>Why <see cref="StubInjector.Inject"/> failed. Its message is the underlying error's, ready to show.</summary>
+internal sealed class StubInjectionException(Exception inner) : Exception(inner.Message, inner);

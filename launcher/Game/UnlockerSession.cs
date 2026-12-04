@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Diagnostics;
 using PetitFpsUnlocker.Interop;
 using PetitFpsUnlocker.Settings;
@@ -87,7 +86,7 @@ internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionSta
         {
             result = await shared.AttachAsync(game, () => StubInjector.Inject(window), cancellation);
         }
-        catch (Exception e) when (e is Win32Exception or DllNotFoundException or EntryPointNotFoundException or IOException or UnauthorizedAccessException)
+        catch (StubInjectionException e)
         {
             Report(SessionState.Error, $"Error: {e.Message}");
             return false;
