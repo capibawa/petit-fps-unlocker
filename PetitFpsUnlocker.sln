@@ -1,0 +1,30 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "launcher", "launcher\launcher.csproj", "{AB706C74-000D-4A43-909C-D0EE906003B8}"
+	ProjectSection(ProjectDependencies) = postProject
+		{517821E2-89AD-4EA4-B788-E8948BF27D8D} = {517821E2-89AD-4EA4-B788-E8948BF27D8D}
+	EndProjectSection
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "stub", "stub\stub.vcxproj", "{517821E2-89AD-4EA4-B788-E8948BF27D8D}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{AB706C74-000D-4A43-909C-D0EE906003B8}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{AB706C74-000D-4A43-909C-D0EE906003B8}.Debug|x64.Build.0 = Debug|Any CPU
+		{AB706C74-000D-4A43-909C-D0EE906003B8}.Release|x64.ActiveCfg = Release|Any CPU
+		{AB706C74-000D-4A43-909C-D0EE906003B8}.Release|x64.Build.0 = Release|Any CPU
+		{517821E2-89AD-4EA4-B788-E8948BF27D8D}.Debug|x64.ActiveCfg = Debug|x64
+		{517821E2-89AD-4EA4-B788-E8948BF27D8D}.Debug|x64.Build.0 = Debug|x64
+		{517821E2-89AD-4EA4-B788-E8948BF27D8D}.Release|x64.ActiveCfg = Release|x64
+		{517821E2-89AD-4EA4-B788-E8948BF27D8D}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

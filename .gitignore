@@ -1,0 +1,11 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Build output (build.ps1 writes build/ and dist/; Visual Studio writes bin/, obj/ and x64/)
+bin/
+obj/
+x64/
+build/
+dist/

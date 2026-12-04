@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <!-- build.ps1 moves bin and obj elsewhere; skip the ones Visual Studio leaves here, or their generated files compile twice. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin\**;obj\**</DefaultItemExcludes>
+
+    <AssemblyName>PetitFpsUnlocker</AssemblyName>
+    <RootNamespace>PetitFpsUnlocker</RootNamespace>
+    <Authors>capibawa</Authors>
+    <Copyright>Copyright (c) 2026 capibawa</Copyright>
+    <Product>Petit FPS Unlocker</Product>
+    <AssemblyTitle>Petit FPS Unlocker</AssemblyTitle>
+    <Version>1.0.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- A recoloured Saturn from いらすとや (irasutoya.com), used under its terms; not covered by the MIT license. -->
+    <ApplicationIcon>Resources\icon.ico</ApplicationIcon>
+    <ApplicationManifest>Resources\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <!-- The native stub is built separately (see build.ps1) and embedded here. -->
+  <PropertyGroup>
+    <StubPath Condition="'$(StubPath)'==''">$(MSBuildThisFileDirectory)..\build\stub\petit_fps_unlocker.dll</StubPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="$(StubPath)" LogicalName="petit_fps_unlocker.dll" />
+    <!-- Also embedded whole: the exe's own icon resource only yields one size at a time. -->
+    <EmbeddedResource Include="Resources\icon.ico" LogicalName="icon.ico" />
+  </ItemGroup>
+
+  <Target Name="RequireStub" BeforeTargets="PrepareForBuild" Condition="!Exists('$(StubPath)')">
+    <Error Text="petit_fps_unlocker.dll not found at '$(StubPath)'. Run build.ps1, or pass -p:StubPath=..." />
+  </Target>
+
+</Project>

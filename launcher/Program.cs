@@ -1,0 +1,40 @@
+using PetitFpsUnlocker.Game;
+using PetitFpsUnlocker.Settings;
+using PetitFpsUnlocker.UI;
+
+namespace PetitFpsUnlocker;
+
+internal static class Program
+{
+    // Signalled by a second launch so the running instance comes to the front instead.
+    private const string InstanceMutexName = "PetitFpsUnlocker.Instance";
+    private const string ShowEventName = "PetitFpsUnlocker.Show";
+
+    [STAThread]
+    private static void Main()
+    {
+        if (File.Exists(Path.Combine(AppContext.BaseDirectory, GameLocator.ExecutableName)))
+        {
+            MessageBox.Show("Don't put the unlocker in the game folder. Move it somewhere else and run it from there.",
+                Application.ProductName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+
+        using var instance = new Mutex(initiallyOwned: true, InstanceMutexName, out var isFirstInstance);
+        using var showRequest = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+        if (!isFirstInstance)
+        {
+            showRequest.Set();
+            return;
+        }
+
+        ApplicationConfiguration.Initialize();
+        Theme.Apply();
+
+        var settings = SettingsStore.Load();
+        using var form = new MainForm(settings);
+        ThreadPool.RegisterWaitForSingleObject(showRequest, (_, _) => form.RestoreFromTray(), null, Timeout.Infinite, executeOnlyOnce: false);
+
+        Application.Run(form);
+    }
+}
