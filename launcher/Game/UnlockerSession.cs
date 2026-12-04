@@ -14,7 +14,6 @@ internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionSta
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
     // Not tied to how often the stub applies the settings; the two don't need to match.
     private static readonly TimeSpan SyncInterval = TimeSpan.FromMilliseconds(62);
-    private static readonly TimeSpan StubTimeout = TimeSpan.FromSeconds(20);
 
     private SessionStatus? _lastStatus;
 
@@ -34,7 +33,7 @@ internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionSta
             Report(SessionState.Waiting, "Waiting for the game…");
             using var game = await WaitForGameAsync(cancellation);
 
-            if (await AttachAsync(game, shared, cancellation))
+            if (await EnsureStubAsync(game, shared, cancellation))
             {
                 while (!game.HasExited)
                 {
@@ -47,7 +46,7 @@ internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionSta
                 await game.WaitForExitAsync(cancellation);
             }
 
-            shared.Status = StubStatus.None;
+            shared.ForgetStub();
             GameExited?.Invoke();
         }
     }
@@ -70,11 +69,10 @@ internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionSta
         }
     }
 
-    /// <summary>Gets the stub running in <paramref name="game"/>. Reports why on failure.</summary>
-    private async Task<bool> AttachAsync(Process game, SharedState shared, CancellationToken cancellation)
+    /// <summary>Gets the stub running in <paramref name="game"/>, reusing one that is already loaded. Reports why on failure.</summary>
+    private async Task<bool> EnsureStubAsync(Process game, SharedState shared, CancellationToken cancellation)
     {
-        // Still loaded from an earlier launcher session.
-        if (shared.Status == StubStatus.Ready)
+        if (shared.IsStubReady)
             return true;
 
         Report(SessionState.Waiting, "Waiting for the game window…");
@@ -82,13 +80,12 @@ internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionSta
         if (window == 0)
             return false;
 
-        shared.Status = StubStatus.None;
         Report(SessionState.Waiting, "Attaching…");
 
-        IDisposable hook;
+        StubStatus result;
         try
         {
-            hook = StubInjector.Inject(window);
+            result = await shared.AttachAsync(game, () => StubInjector.Inject(window), cancellation);
         }
         catch (Exception e) when (e is Win32Exception or DllNotFoundException or EntryPointNotFoundException or IOException or UnauthorizedAccessException)
         {
@@ -96,17 +93,11 @@ internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionSta
             return false;
         }
 
-        using (hook)
-        {
-            var deadline = Stopwatch.StartNew();
-            while (shared.Status == StubStatus.None && deadline.Elapsed < StubTimeout && !game.HasExited)
-                await Task.Delay(SyncInterval, cancellation);
-        }
+        if (result == StubStatus.Ready)
+            return true;
 
-        var result = shared.Status;
-        if (result != StubStatus.Ready)
-            Report(SessionState.Error, $"Error: {Describe(result)}");
-        return result == StubStatus.Ready;
+        Report(SessionState.Error, $"Error: {result.Describe()}");
+        return false;
     }
 
     /// <summary>The Unity window once it is visible, or 0 if the game exits first.</summary>
@@ -133,13 +124,4 @@ internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionSta
         _lastStatus = next;
         status.Report(next);
     }
-
-    private static string Describe(StubStatus status) => status switch
-    {
-        StubStatus.None => "the stub did not respond (blocked by the game, or the hook didn't load).",
-        StubStatus.UnityPlayerNotLoaded => "UnityPlayer.dll is not loaded in the game.",
-        StubStatus.PatternOutdated => "outdated pattern. A game update changed UnityPlayer.dll.",
-        StubStatus.NotWritable => "the frame rate variable is not writable.",
-        _ => $"unexpected stub status {status}.",
-    };
 }
