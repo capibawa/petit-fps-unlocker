@@ -68,7 +68,17 @@ With VSync on, the limiter waits for `max(vSyncCount / refresh, 1 / targetFrameR
 48 8B 15 ? ? ? ? 48 85 D2 74 ? 48 63 42 ? 48 69 C8 ? ? ? ? 48 8B 42 ? 8B ? 01 ? ? ? ?
 ```
 
-In game version 1.0.0 these resolve to `UnityPlayer.dll+0x1E01E60` (`targetFrameRate`) and `+0x1EBF6A8` (`QualitySettings*`). The quality level layout there is current at +0x6C, levels at +0x28, stride 0x150 and `vSyncCount` at +0x8C.
+Unity keeps a second copy of the VSync setting. When the game sets VSync through Unity, Unity also passes it to the graphics device, which stores it as the sync interval it presents each frame with. Zeroing only `vSyncCount` leaves the device waiting for each refresh, so the game stays capped at the refresh rate. Petit Planet does this when it loads into the world but not on the title screen. The stub therefore zeroes both copies. It finds the device's copy through the device's VSync setter, which loads the device state global and stores the interval into it:
+
+```
+8B DA 48 8B C8 4C 8B 00 41 FF 50 38 48 8B 05 ? ? ? ? 89 98 ? ? ? ?    mov ebx, edx; ...; call [r8+38h]; mov rax, [device_state]; mov [rax+sync_interval], ebx
+```
+
+The device state only exists while the graphics device is up, so the stub follows the pointer on every update and skips the device's copy while it's missing. This pattern is optional: if it isn't found, the FPS cap still works, but VSync stays on wherever the game has set it.
+
+In both places the stub remembers the last non-zero value it replaced, including when the game turns VSync back on itself. When Disable VSync is turned off, it writes that value back, unless the game has set a value of its own since.
+
+In game version 1.0.0 these resolve to `UnityPlayer.dll+0x1E01E60` (`targetFrameRate`), `+0x1EBF6A8` (`QualitySettings*`) and `+0x1F2DC40` (device state). The quality level layout there is current at +0x6C, levels at +0x28, stride 0x150 and `vSyncCount` at +0x8C. The device's sync interval is at +0x338 in the device state.
 
 </details>
 
