@@ -2,6 +2,8 @@
 
 Petit Planet only lets you pick 30 or 60 FPS. This tool lets you pick any frame rate from 10 to 1000, or remove the cap completely.
 
+**[Download the latest release](https://github.com/capibawa/petit-fps-unlocker/releases/latest)**
+
 It is based on [genshin-fps-unlock](https://github.com/34736384/genshin-fps-unlock) by 34736384 (MIT), rewritten for Petit Planet.
 
 > [!WARNING]
@@ -10,7 +12,7 @@ It is based on [genshin-fps-unlock](https://github.com/34736384/genshin-fps-unlo
 ## Quick start
 
 1. Install the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) if you don't have it.
-2. Put `PetitFpsUnlocker.exe` in its own folder. **Don't put it inside the game folder.**
+2. Download `PetitFpsUnlocker.exe` from the [latest release](https://github.com/capibawa/petit-fps-unlocker/releases/latest) and put it in its own folder. **Don't put it inside the game folder.**
 3. Run it and click **Yes** on the admin prompt. (The game runs as admin, so the unlocker must too.)
 4. Enter the frame rate you want, or click **Unlimited**.
 5. Click **Start Game**. If the game is already running, the unlocker finds it on its own.
