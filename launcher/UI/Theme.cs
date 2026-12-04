@@ -21,10 +21,14 @@ internal static class Theme
     /// <summary>Must run before the first window is created.</summary>
     public static void Apply() => Application.SetDefaultFont(PreferredFont());
 
-    /// <summary>A filled accent button for the main action of a window.</summary>
+    /// <summary>
+    /// A filled accent button for the main action of a window. While disabled it is outlined instead, since grey
+    /// text on the accent fill would be hard to read and still look clickable.
+    /// </summary>
     public static T AsPrimary<T>(this T button) where T : ButtonBase
     {
-        Filled(button);
+        StylePrimary(button);
+        button.EnabledChanged += (_, _) => StylePrimary(button);
         return Sized(button);
     }
 
@@ -50,6 +54,14 @@ internal static class Theme
         button.Padding = new Padding(Ui.Px(8), Ui.Px(2), Ui.Px(8), Ui.Px(2));
         button.MinimumSize = new Size(Ui.Px(80), 0);
         return button;
+    }
+
+    private static void StylePrimary(ButtonBase button)
+    {
+        if (button.Enabled)
+            Filled(button);
+        else
+            Outlined(button);
     }
 
     // Both keep a 1px border, in the fill colour when filled, so switching between them never changes a button's size.

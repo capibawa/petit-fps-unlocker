@@ -17,6 +17,9 @@ internal sealed class MainForm : ToolWindow
     private readonly List<(Button Chip, int? Fps)> _presets = [];
     private readonly Label _status;
     private readonly NotifyIcon _tray;
+    // Both start the game; they are disabled while it runs.
+    private readonly Button _startButton;
+    private readonly ToolStripMenuItem _startMenuItem;
 
     private bool _launchedGame;
 
@@ -24,6 +27,7 @@ internal sealed class MainForm : ToolWindow
     {
         _settings = settings;
         _session = new UnlockerSession(settings, new Progress<SessionStatus>(ShowStatus));
+        _session.GameFound += () => SetCanStartGame(false);
         _session.GameExited += OnGameExited;
 
         // Every size of the icon, so the title bar and tray use the hand-made small ones instead of a shrunk 32px.
@@ -54,6 +58,8 @@ internal sealed class MainForm : ToolWindow
         chips.Controls.Add(unlimited);
 
         _status = new FlushLabel { Margin = new Padding(3, Ui.Px(4), 3, Ui.Px(8)) };
+        _startButton = Ui.Button("Start Game", StartGame).AsPrimary();
+        _startMenuItem = Ui.MenuItem("Start Game", StartGame);
 
         var layout = Ui.Rows(2,
             [Ui.Note("Target frame rate")],
@@ -62,7 +68,7 @@ internal sealed class MainForm : ToolWindow
             [_status],
             [Ui.Check("Start game automatically", settings.AutoStart, value => settings.AutoStart = value, Tips,
                 "Start the game when the unlocker opens"),
-             Ui.Button("Start Game", StartGame).AsPrimary()]);
+             _startButton]);
         layout.Padding = new Padding(Ui.Px(14), Ui.Px(10), Ui.Px(14), Ui.Px(12));
         Controls.Add(layout);
 
@@ -79,7 +85,7 @@ internal sealed class MainForm : ToolWindow
             Text = Text,
             ContextMenuStrip = Ui.ContextMenu(
                 Ui.MenuItem("Show", RestoreFromTray),
-                Ui.MenuItem("Start Game", StartGame),
+                _startMenuItem,
                 Ui.MenuItem("Exit", Close)),
         };
         _tray.DoubleClick += (_, _) => RestoreFromTray();
@@ -167,8 +173,12 @@ internal sealed class MainForm : ToolWindow
         };
     }
 
+    private void SetCanStartGame(bool canStart) => _startButton.Enabled = _startMenuItem.Enabled = canStart;
+
     private void OnGameExited()
     {
+        SetCanStartGame(true);
+
         // Deferred, so the session loop finishes its step before the form shuts it down.
         if (_settings.AutoClose && _launchedGame)
             BeginInvoke(Close);
@@ -219,6 +229,8 @@ internal sealed class MainForm : ToolWindow
         {
             GameLauncher.Start(_settings);
             _launchedGame = true;
+            // Right away, rather than when the session next looks for the game.
+            SetCanStartGame(false);
             MinimizeToTray();
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException)

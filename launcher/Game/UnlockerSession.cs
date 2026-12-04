@@ -17,6 +17,12 @@ internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionSta
     private SessionStatus? _lastStatus;
 
     /// <summary>
+    /// Raised each time the game is found running, however it was started. Like <see cref="GameExited"/>,
+    /// it is raised on the thread that awaits <see cref="RunAsync"/>.
+    /// </summary>
+    public event Action? GameFound;
+
+    /// <summary>
     /// Raised each time the game closes, on the thread that awaits <see cref="RunAsync"/>: for the
     /// launcher that is the UI thread, which is also the only thread that touches the settings.
     /// </summary>
@@ -31,6 +37,7 @@ internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionSta
         {
             Report(SessionState.Waiting, "Waiting for the game…");
             using var game = await WaitForGameAsync(cancellation);
+            GameFound?.Invoke();
 
             if (await EnsureStubAsync(game, shared, cancellation))
             {
