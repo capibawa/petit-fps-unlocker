@@ -21,7 +21,7 @@
     <AssemblyTitle>Petit FPS Unlocker</AssemblyTitle>
     <Version>1.0.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-    <!-- A recoloured Saturn from いらすとや (irasutoya.com), used under its terms; not covered by the MIT license. -->
+    <!-- Neptune from いらすとや (irasutoya.com), used under its terms; not covered by the MIT license. -->
     <ApplicationIcon>Resources\icon.ico</ApplicationIcon>
     <ApplicationManifest>Resources\app.manifest</ApplicationManifest>
   </PropertyGroup>
