@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using PetitFpsUnlocker.Game;
 using PetitFpsUnlocker.Settings;
 
@@ -220,7 +221,7 @@ internal sealed class MainForm : ToolWindow
             _launchedGame = true;
             MinimizeToTray();
         }
-        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
         {
             MessageBox.Show(this, $"Could not start the game:\n{e.Message}", Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
