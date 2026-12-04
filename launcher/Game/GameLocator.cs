@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using Microsoft.Win32;
 using PetitFpsUnlocker.Interop;
@@ -23,10 +24,28 @@ internal static class GameLocator
     /// <summary>The running game's process, or null. The caller disposes it.</summary>
     public static Process? FindRunningGame()
     {
+        // A game that has just closed stays listed for a few seconds while Windows tears it down.
         var processes = Process.GetProcessesByName(ProcessName);
-        foreach (var extra in processes.Skip(1))
-            extra.Dispose();
-        return processes.FirstOrDefault();
+        var game = processes.FirstOrDefault(IsAlive);
+        foreach (var other in processes)
+        {
+            if (other != game)
+                other.Dispose();
+        }
+        return game;
+    }
+
+    private static bool IsAlive(Process process)
+    {
+        try
+        {
+            return !process.HasExited;
+        }
+        catch (Win32Exception)
+        {
+            // Not allowed to ask: treat it as running, as the lookup always did.
+            return true;
+        }
     }
 
     /// <summary>Whether the game is running, from any install.</summary>
