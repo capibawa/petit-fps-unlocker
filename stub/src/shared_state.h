@@ -24,7 +24,6 @@ namespace shared_state
 	{
 		inline constexpr int32_t min = 10;
 		inline constexpr int32_t max = 1000;
-		inline constexpr int32_t unlimited = -1; // the launcher sends this; any target <= 0 means the same
 		inline constexpr int32_t background = 10; // with power saving, while the game is not the active window
 	}
 
