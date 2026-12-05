@@ -6,11 +6,11 @@ namespace PetitFpsUnlocker.UI;
 
 internal sealed class MainForm : ToolWindow
 {
+    private static readonly int[] PresetFps = [60, 120, 144, 240];
+
     private readonly AppSettings _settings;
     private readonly UnlockerSession _session;
     private readonly CancellationTokenSource _shutdown = new();
-
-    private static readonly int[] PresetFps = [60, 120, 144, 240];
 
     private readonly NumberInput _fpsInput;
     // Null is Unlimited.

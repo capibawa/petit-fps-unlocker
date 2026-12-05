@@ -8,8 +8,8 @@ namespace PetitFpsUnlocker.Game;
 internal static class GameLocator
 {
     public const string ExecutableName = "PetitPlanet.exe";
-    public const string ProcessName = "PetitPlanet";
 
+    private const string ProcessName = "PetitPlanet";
     private const string DefaultInstallPath = @"C:\HoYoPlay\games\Petit Planet Game\PetitPlanet.exe";
 
     // HoYoPlay records each installed game as HKCU\SOFTWARE\<publisher>\HYP\<version>\<game>\GameInstallPath.

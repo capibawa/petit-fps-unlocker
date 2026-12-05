@@ -1,5 +1,3 @@
-using System.ComponentModel;
-
 namespace PetitFpsUnlocker.UI;
 
 /// <summary>
@@ -31,9 +29,6 @@ internal sealed class ChoiceBox : Control
 
     /// <summary>Raised when the user picks a different item.</summary>
     public event Action<int>? SelectedIndexChanged;
-
-    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public int SelectedIndex => _selectedIndex;
 
     // Shared with the open list, so its text lines up.
     private static int TextInset => Ui.Px(10);
