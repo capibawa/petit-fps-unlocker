@@ -2,7 +2,6 @@ using System.Runtime.InteropServices;
 
 namespace PetitFpsUnlocker.Interop;
 
-/// <summary>The handful of Win32 calls .NET has no managed equivalent for.</summary>
 internal static partial class NativeMethods
 {
     // Hooks and messages
@@ -86,7 +85,6 @@ internal static partial class NativeMethods
     [LibraryImport("dwmapi.dll")]
     public static partial int DwmSetWindowAttribute(nint hwnd, uint attribute, in int value, uint size);
 
-    /// <summary>The first visible top-level window of <paramref name="processId"/> with the given class.</summary>
     public static nint FindVisibleWindow(int processId, string className)
     {
         nint found = 0;
@@ -103,9 +101,8 @@ internal static partial class NativeMethods
     }
 
     /// <summary>
-    /// Turns off the drop shadow of this thread's top-level windows whose class name contains
-    /// <paramref name="classNameFragment"/>. The shadow is a style of the window class, so this also covers
-    /// windows of that class created later.
+    /// Removes the drop shadow from this thread's windows whose class name contains <paramref name="classNameFragment"/>.
+    /// The shadow is a class style, so later windows of the class lose it too.
     /// </summary>
     public static void RemoveDropShadow(string classNameFragment) => EnumThreadWindows(GetCurrentThreadId(), (hwnd, _) =>
     {
@@ -118,10 +115,7 @@ internal static partial class NativeMethods
         return true;
     }, 0);
 
-    /// <summary>
-    /// The executable path of a running process. Unlike <c>Process.MainModule</c>, this only needs
-    /// limited query access.
-    /// </summary>
+    /// <summary>Unlike <c>Process.MainModule</c>, this only needs limited query access.</summary>
     public static unsafe string? GetProcessPath(int processId)
     {
         var process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, (uint)processId);

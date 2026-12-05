@@ -1,9 +1,6 @@
 namespace PetitFpsUnlocker.UI;
 
-/// <summary>
-/// Puts a borderless text box inside a rounded border, in the accent colour while it has focus. The field takes
-/// the text box's place in the layout: its anchor and margin, and its width plus the padding around it.
-/// </summary>
+/// <summary>A text box inside a rounded border. The field takes over the box's anchor, margin and width.</summary>
 internal class RoundedField : Panel
 {
     private static int VerticalPadding => Ui.Px(5);
@@ -46,7 +43,6 @@ internal class RoundedField : Panel
 
     protected TextBox Input { get; }
 
-    /// <summary>The colour of the text, which <see cref="UpdateColors"/> applies.</summary>
     protected virtual Color TextColor => Enabled ? Theme.Text : Theme.Muted;
 
     /// <summary>Shows <paramref name="text"/> over the text box and the border around it.</summary>

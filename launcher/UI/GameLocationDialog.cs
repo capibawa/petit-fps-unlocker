@@ -29,7 +29,7 @@ internal sealed class GameLocationDialog : ToolWindow
         AcceptButton = ok;
         CancelButton = cancel;
 
-        // Sized to its buttons and pinned right with no margin of its own, so Cancel lines up with Browse above it.
+        // No side margins, so Cancel lines up with Browse above it.
         var buttons = new FlowLayoutPanel
         {
             AutoSize = true,
@@ -43,7 +43,6 @@ internal sealed class GameLocationDialog : ToolWindow
 
         var pathRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty, Controls = { pathField, browse } };
 
-        // One column: the buttons line up with the right edge of the path row above them.
         List<Control[]> rows = [[hint]];
         if (found.Count > 1)
         {
@@ -68,7 +67,7 @@ internal sealed class GameLocationDialog : ToolWindow
     /// </summary>
     private int PathFieldWidth(int hintWidth, IEnumerable<string> paths)
     {
-        // The field's padding, plus a little room so the end of the path isn't flush with the border.
+        // Plus a little room, so the path doesn't touch the border.
         var chrome = RoundedField.HorizontalPadding + Ui.Px(4);
         var widestPath = paths.Select(path => TextRenderer.MeasureText(path, _path.Font).Width).DefaultIfEmpty(0).Max();
         return Math.Max(hintWidth, widestPath + chrome);

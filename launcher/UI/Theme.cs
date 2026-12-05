@@ -5,11 +5,7 @@ using PetitFpsUnlocker.Interop;
 
 namespace PetitFpsUnlocker.UI;
 
-/// <summary>
-/// A soft pastel theme: lightly warm cream windows, pastel blue for primary actions and the selected preset, rounded
-/// corners everywhere, and the bundled Nunito font. Text on the pastel blue is a deep navy, since white would
-/// be unreadable on it.
-/// </summary>
+/// <summary>A soft pastel theme: cream windows, pastel blue accents, rounded corners and the bundled Nunito font.</summary>
 internal static class Theme
 {
     public static readonly Color Background = ColorTranslator.FromHtml("#FFFCF7");
@@ -73,8 +69,8 @@ internal static class Theme
     }
 
     /// <summary>
-    /// A menu's drop-down without a shadow. Its corners stay square: Windows 11 gives rounded pop-ups a shadow
-    /// and a grey border of its own, which nothing turns off.
+    /// A menu's drop-down without a shadow. Its corners stay square: Windows 11 gives rounded pop-ups a shadow that
+    /// can't be turned off.
     /// </summary>
     public static void Style(ToolStripDropDown dropDown)
     {
@@ -134,7 +130,6 @@ internal static class Theme
             Outlined(chip);
     }
 
-    /// <summary>A rounded rectangle inside <paramref name="bounds"/>.</summary>
     public static GraphicsPath RoundedRectangle(RectangleF bounds, float radius)
     {
         var diameter = Math.Min(2 * radius, Math.Min(bounds.Width, bounds.Height));
@@ -157,7 +152,6 @@ internal static class Theme
         DrawRoundedBox(graphics, new RectangleF(0.5f, 0.5f, control.Width - 1.5f, control.Height - 1.5f), fill, border, radius);
     }
 
-    /// <summary>A rounded box with a 1px border, at <paramref name="bounds"/>.</summary>
     public static void DrawRoundedBox(Graphics graphics, RectangleF bounds, Color fill, Color border, float radius)
     {
         using var path = RoundedRectangle(bounds, radius);
@@ -181,7 +175,7 @@ internal static class Theme
         graphics.SmoothingMode = SmoothingMode.Default;
     }
 
-    /// <summary>A 2px line with rounded ends and joins through <paramref name="points"/>, for chevrons and check marks.</summary>
+    /// <summary>A 2px rounded line, for chevrons and check marks.</summary>
     public static void DrawStroke(Graphics graphics, Color color, params PointF[] points)
     {
         using var pen = new Pen(color, Ui.Px(2)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
@@ -191,7 +185,7 @@ internal static class Theme
         graphics.SmoothingMode = SmoothingMode.Default;
     }
 
-    // Action buttons share a minimum size, so OK and Cancel come out the same.
+    // A shared minimum size, so OK and Cancel come out the same.
     private static RoundedButton Sized(RoundedButton button)
     {
         button.Padding = new Padding(Ui.Px(10), Ui.Px(3), Ui.Px(10), Ui.Px(3));
@@ -230,8 +224,7 @@ internal static class Theme
             NativeMethods.AddFontMemResourceEx(memory, (uint)bytes.Length, 0, out _);
         }
 
-        // Both files are one family. Its name is "Nunito ExtraLight", left over from how they were cut from the
-        // variable font, though they hold the Regular and Bold weights.
+        // Both files are one family, though it is named "Nunito ExtraLight".
         return BundledFonts.Families[0];
     }
 

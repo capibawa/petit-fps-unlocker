@@ -5,34 +5,26 @@ using PetitFpsUnlocker.Settings;
 namespace PetitFpsUnlocker.Game;
 
 /// <summary>
-/// Watches for the game and, for each run of it: injects the stub, then keeps the stub's shared
-/// settings in sync with <see cref="AppSettings"/> until the game exits.
+/// Watches for the game, injects the stub into each run of it, and keeps the stub in sync with
+/// <see cref="AppSettings"/> until the game exits.
 /// </summary>
 internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionStatus> status)
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
-    // Not tied to how often the stub applies the settings; the two don't need to match.
     private static readonly TimeSpan SyncInterval = TimeSpan.FromMilliseconds(62);
 
     private SessionStatus? _lastStatus;
 
-    /// <summary>
-    /// Raised each time the game is found running, however it was started. Like <see cref="GameExited"/>,
-    /// it is raised on the thread that awaits <see cref="RunAsync"/>.
-    /// </summary>
+    /// <summary>Raised when the game is found running, however it was started.</summary>
     public event Action? GameFound;
 
-    /// <summary>
-    /// Raised each time the game closes, on the thread that awaits <see cref="RunAsync"/>: for the
-    /// launcher that is the UI thread, which is also the only thread that touches the settings.
-    /// </summary>
     public event Action? GameExited;
 
+    /// <summary>Runs until cancelled. Events are raised on the thread that awaits this.</summary>
     public async Task RunAsync(CancellationToken cancellation)
     {
         using var shared = new SharedState();
 
-        // Ends only by cancellation, which every await below observes.
         while (true)
         {
             Report(SessionState.Waiting, "Waiting for the game…");
@@ -120,7 +112,7 @@ internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionSta
         return 0;
     }
 
-    // The sync loop runs 16 times a second; only tell the UI when the text actually changes.
+    // The sync loop runs 16 times a second; only tell the UI about changes.
     private void Report(SessionState state, string text)
     {
         var next = new SessionStatus(state, text);

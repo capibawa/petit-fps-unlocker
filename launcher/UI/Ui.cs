@@ -102,10 +102,7 @@ internal static class Ui
         return button;
     }
 
-    /// <summary>
-    /// A pill-shaped toggle, one of a row of them: the frame rate presets, or the Settings tabs. Style it with
-    /// <see cref="Theme.StyleChip"/>.
-    /// </summary>
+    /// <summary>A pill-shaped toggle. Style it with <see cref="Theme.StyleChip"/>.</summary>
     public static RoundedButton Chip(string text, Action onClick)
     {
         var chip = new RoundedButton
@@ -123,7 +120,7 @@ internal static class Ui
 
     public static ToolStripMenuItem MenuItem(string text, Action onClick) => new(text, null, (_, _) => onClick());
 
-    /// <summary>A top-level menu. Its items have no icons, so it drops the empty icon column on their left.</summary>
+    /// <summary>A top-level menu, without the empty icon column.</summary>
     public static ToolStripMenuItem Menu(string text, params ToolStripItem[] items)
     {
         var menu = new ToolStripMenuItem(text);

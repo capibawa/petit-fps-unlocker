@@ -3,9 +3,8 @@ using System.ComponentModel;
 namespace PetitFpsUnlocker.UI;
 
 /// <summary>
-/// A drop-down for picking one of a few items, drawn entirely by the theme: a rounded box showing the selected
-/// item and a chevron. Click it (or press Enter, Space, F4 or Alt+Down) to pick from a menu; the arrow keys and
-/// mouse wheel step through the items without opening it.
+/// A themed drop-down. Click it, or press Enter, Space, F4 or Alt+Down, to open it; the arrow keys and mouse wheel
+/// step through the items.
 /// </summary>
 internal sealed class ChoiceBox : Control
 {
@@ -36,7 +35,7 @@ internal sealed class ChoiceBox : Control
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int SelectedIndex => _selectedIndex;
 
-    // How far the text sits in from the box's left edge; the open list lines its text up with it.
+    // Shared with the open list, so its text lines up.
     private static int TextInset => Ui.Px(10);
     private static int ArrowWidth => Ui.Px(28);
 
@@ -165,10 +164,7 @@ internal sealed class ChoiceBox : Control
         SelectedIndexChanged?.Invoke(index);
     }
 
-    /// <summary>
-    /// The open list: one row per item, as wide as the box and with the text where the box shows it. Drawn here
-    /// rather than built from menu items, which size and place their text their own way.
-    /// </summary>
+    /// <summary>The open list, drawn by hand because menu items place their text their own way.</summary>
     private sealed class ChoiceList : Control
     {
         private readonly IReadOnlyList<string> _items;
@@ -177,7 +173,6 @@ internal sealed class ChoiceBox : Control
         private readonly int _rowHeight;
         private int _hotIndex;
 
-        // Space above the first row and below the last.
         private static int EdgePadding => Ui.Px(3);
 
         public ChoiceList(IReadOnlyList<string> items, int selectedIndex, Font font, int width)
@@ -204,7 +199,7 @@ internal sealed class ChoiceBox : Control
                 if (index == _hotIndex)
                     Theme.FillHighlight(e.Graphics, Rectangle.Inflate(row, -Ui.Px(3), 0));
 
-                // Lined up with the text in the box; the list starts 1px further in, inside its border.
+                // The list sits 1px in, inside its border.
                 var text = row with { X = TextInset - 1, Width = row.Width - TextInset };
                 TextRenderer.DrawText(e.Graphics, _items[index], index == _selectedIndex ? _selectedFont : Font, text, Theme.Text, TextFlags);
             }

@@ -27,7 +27,6 @@ internal sealed class SettingsForm : ToolWindow
 
     private readonly AppSettings _settings;
 
-    // Pill tabs, like the frame rate presets, over one page shown at a time.
     private readonly FlowLayoutPanel _tabs = new() { AutoSize = true, WrapContents = false, Margin = new Padding(3, 3, 3, Ui.Px(6)) };
     private readonly Panel _pages = new() { Margin = Padding.Empty };
     private readonly List<(RoundedButton Tab, Control Page)> _tabPages = [];
@@ -40,14 +39,13 @@ internal sealed class SettingsForm : ToolWindow
         AddPage("Launch options", LaunchTab());
         ShowPage(_tabPages[0].Page);
 
-        // Changes apply as they are made, so there is nothing to confirm or cancel.
         var close = Ui.Button("Close", Close).AsSecondary();
         CancelButton = close;
 
         Controls.Add(Ui.Rows(1, [_tabs], [_pages], [close]));
     }
 
-    // The pages share one spot, sized to the largest so switching doesn't resize the window.
+    // Sized to the largest page, so switching tabs doesn't resize the window.
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);

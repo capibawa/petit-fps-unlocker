@@ -2,13 +2,9 @@ using PetitFpsUnlocker.Settings;
 
 namespace PetitFpsUnlocker.UI;
 
-/// <summary>
-/// A fixed-size window that sizes itself to its content. Fonts and auto-sized controls already
-/// follow the monitor's DPI; the few fixed widths go through <see cref="Ui.Px"/>.
-/// </summary>
+/// <summary>A fixed-size window that sizes itself to its content.</summary>
 internal abstract class ToolWindow : Form
 {
-    /// <summary>The window's tooltips, disposed with it.</summary>
     protected ToolTip Tips { get; } = new();
 
     protected ToolWindow(string title, bool isDialog)

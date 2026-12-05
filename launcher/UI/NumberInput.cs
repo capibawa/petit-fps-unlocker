@@ -3,8 +3,8 @@ using System.ComponentModel;
 namespace PetitFpsUnlocker.UI;
 
 /// <summary>
-/// A numeric field without spin buttons, in a rounded border like the text fields. Type a number and press Enter
-/// (or click anywhere else), or step it with the arrow keys or mouse wheel; Shift steps by 10.
+/// A numeric field without spin buttons. Enter or leaving it commits; the arrow keys and mouse wheel step it, by 10
+/// with Shift.
 /// </summary>
 internal sealed class NumberInput : RoundedField
 {
@@ -104,10 +104,9 @@ internal sealed class NumberInput : RoundedField
             handled.Handled = true;
     }
 
-    // Anything that doesn't parse (empty, pasted text) falls back to the current value.
     private int ParsedText() => int.TryParse(Input.Text, out var typed) ? typed : _value;
 
-    // Enter commits even an unchanged value: it confirms that number as the cap.
+    // Enter commits even an unchanged value, which turns Unlimited off.
     private void Commit(int value, bool always = false)
     {
         var changed = always || Math.Clamp(value, _min, _max) != _value;

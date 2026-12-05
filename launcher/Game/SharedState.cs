@@ -4,9 +4,7 @@ using System.IO.MemoryMappedFiles;
 namespace PetitFpsUnlocker.Game;
 
 /// <summary>
-/// The launcher's side of the stub protocol: the shared memory block the stub reads its settings from and
-/// reports its status in, and the handshake that waits for that report. The layout mirrors
-/// stub/src/shared_state.h: keep the offsets and values identical on both sides.
+/// Shared memory with the stub. Mirrors stub/src/shared_state.h: keep the offsets and values identical.
 /// </summary>
 internal sealed class SharedState : IDisposable
 {
@@ -17,7 +15,6 @@ internal sealed class SharedState : IDisposable
     public const int MaxFps = 1000;
     public const int BackgroundFps = 10;
 
-    // The target that means no cap; the stub treats any value of zero or less the same way.
     private const int UnlimitedFps = -1;
 
     // Field offsets. The stub owns Status; the launcher owns the rest.
@@ -41,7 +38,7 @@ internal sealed class SharedState : IDisposable
 
     public SharedState() => _view = _file.CreateViewAccessor(0, Size);
 
-    /// <summary>Whether a stub is loaded and running, for example one left over from an earlier launcher session.</summary>
+    /// <summary>A stub is already running, for example from an earlier launcher session.</summary>
     public bool IsStubReady => Status == StubStatus.Ready;
 
     private StubStatus Status
@@ -51,11 +48,9 @@ internal sealed class SharedState : IDisposable
     }
 
     /// <summary>
-    /// Loads the stub with <paramref name="inject"/> and waits for it to report, for up to <see cref="StubTimeout"/>
-    /// or until <paramref name="game"/> exits. The hook <paramref name="inject"/> returns is removed once the wait ends:
-    /// the stub pins itself, so it stays loaded. Anything <paramref name="inject"/> throws passes through.
+    /// Injects the stub and waits for it to report, until <see cref="StubTimeout"/> or the game exits. The hook is
+    /// removed afterwards; the stub pins itself.
     /// </summary>
-    /// <returns><see cref="StubStatus.Ready"/>, or why the stub isn't running.</returns>
     public async Task<StubStatus> AttachAsync(Process game, Func<IDisposable> inject, CancellationToken cancellation)
     {
         Status = StubStatus.None;

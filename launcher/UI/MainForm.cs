@@ -13,12 +13,11 @@ internal sealed class MainForm : ToolWindow
     private static readonly int[] PresetFps = [60, 120, 144, 240];
 
     private readonly NumberInput _fpsInput;
-    // Preset chips and the frame rate each picks; null is Unlimited.
+    // Null is Unlimited.
     private readonly List<(RoundedButton Chip, int? Fps)> _presets = [];
     private readonly StatusDot _statusDot = new();
     private readonly Label _status;
     private readonly NotifyIcon _tray;
-    // Both start the game; they are disabled while it runs.
     private readonly RoundedButton _startButton;
     private readonly ToolStripMenuItem _startMenuItem;
 
@@ -31,7 +30,7 @@ internal sealed class MainForm : ToolWindow
         _session.GameFound += () => SetCanStartGame(false);
         _session.GameExited += OnGameExited;
 
-        // Every size of the icon, so the title bar and tray use the hand-made small ones instead of a shrunk 32px.
+        // Every size, so the title bar and tray get the hand-made small icons rather than a shrunk 32px one.
         using (var icon = typeof(MainForm).Assembly.GetManifestResourceStream("icon.ico")!)
             Icon = new Icon(icon);
 
@@ -49,7 +48,7 @@ internal sealed class MainForm : ToolWindow
             Margin = new Padding(Ui.Px(2), 0, 0, Ui.Px(6)),
         };
 
-        // Edge margins match the default control margin, so the row lines up with the input above and the button below.
+        // Side margins match the default, so the row lines up with the rows around it.
         var chips = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(3, Ui.Px(6), 3, Ui.Px(6)) };
         foreach (var fps in PresetFps)
             chips.Controls.Add(Chip(fps.ToString(), fps));
@@ -104,10 +103,7 @@ internal sealed class MainForm : ToolWindow
         ClearFocusOnClick(this);
     }
 
-    /// <summary>
-    /// Makes a click on <paramref name="parent"/>'s empty space or labels take focus off the number, which commits it.
-    /// They can't take focus themselves, so the number would otherwise keep it.
-    /// </summary>
+    // Clicks on empty space or labels take focus off the number, which commits it.
     private void ClearFocusOnClick(Control parent)
     {
         parent.MouseDown += (_, _) => ActiveControl = null;
@@ -141,7 +137,7 @@ internal sealed class MainForm : ToolWindow
         base.OnLoad(e);
         _ = RunSessionAsync();
 
-        // A game that is already open gets attached to like any other; only a manual start warns about it.
+        // A game that is already open is attached to, not started again.
         if (_settings.AutoStart && !GameLocator.IsGameRunning())
             StartGame();
         else if (_settings.StartMinimized)
@@ -229,7 +225,7 @@ internal sealed class MainForm : ToolWindow
             Theme.StyleChip(chip, fps == _settings.SelectedFps);
 
         _fpsInput.Value = _settings.FpsTarget;
-        // The number stays editable while Unlimited is on, dimmed to show it isn't in effect.
+        // Dimmed, not disabled, while Unlimited is on.
         _fpsInput.Dimmed = _settings.SelectedFps is null;
     }
 
@@ -248,7 +244,6 @@ internal sealed class MainForm : ToolWindow
         {
             GameLauncher.Start(_settings);
             _launchedGame = true;
-            // Right away, rather than when the session next looks for the game.
             SetCanStartGame(false);
             MinimizeToTray();
         }

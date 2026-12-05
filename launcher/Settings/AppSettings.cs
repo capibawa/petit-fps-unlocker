@@ -4,7 +4,6 @@ using PetitFpsUnlocker.Game;
 
 namespace PetitFpsUnlocker.Settings;
 
-/// <summary>Everything the user can configure. Saved as JSON in <see cref="AppPaths.ConfigFile"/>.</summary>
 internal sealed class AppSettings
 {
     public const int MinFps = SharedState.MinFps;
@@ -16,7 +15,7 @@ internal sealed class AppSettings
 
     public string GamePath { get; set; } = "";
 
-    // Frame rate. Outside this class, the target and Unlimited change only through SelectFps, so its rule always holds.
+    // Changed through SelectFps.
     [JsonInclude]
     public int FpsTarget { get; private set; } = 120;
     [JsonInclude]
@@ -28,10 +27,7 @@ internal sealed class AppSettings
     [JsonIgnore]
     public int? SelectedFps => Unlimited ? null : FpsTarget;
 
-    /// <summary>
-    /// Picks a frame rate, or Unlimited for null. Picking a number clamps it and turns Unlimited off;
-    /// picking Unlimited keeps the last number for when it is turned off again.
-    /// </summary>
+    /// <summary>Picks a frame rate, or Unlimited for null, which keeps the last number to return to.</summary>
     public void SelectFps(int? fps)
     {
         Unlimited = fps is null;
@@ -39,7 +35,7 @@ internal sealed class AppSettings
             FpsTarget = Math.Clamp(value, MinFps, MaxFps);
     }
 
-    /// <summary>What to ask the stub for. Unlimited turns VSync off too, or the game would still cap at the refresh rate.</summary>
+    /// <summary>Unlimited turns VSync off too, or the game would still cap at the refresh rate.</summary>
     [JsonIgnore]
     public FrameRateRequest FrameRateRequest => new(SelectedFps, DisableVSync || SelectedFps is null, PowerSave);
 

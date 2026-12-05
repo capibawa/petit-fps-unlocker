@@ -1,9 +1,6 @@
 namespace PetitFpsUnlocker.UI;
 
-/// <summary>
-/// A single-line label whose text starts at its left edge. A plain <see cref="Label"/> pads its text by about
-/// a sixth of the font height, which leaves it visibly indented from the boxes and buttons above and below it.
-/// </summary>
+/// <summary>A single-line label without <see cref="Label"/>'s text padding, so it lines up with the controls around it.</summary>
 internal sealed class FlushLabel : Label
 {
     private const TextFormatFlags Flags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;

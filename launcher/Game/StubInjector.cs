@@ -15,8 +15,7 @@ internal static class StubInjector
     private const string FilePrefix = "petit_fps_unlocker-";
     private const string HookExport = "hook_proc";
 
-    /// <summary>Loads the stub into the process that owns <paramref name="gameWindow"/>.</summary>
-    /// <returns>The installed hook. Dispose it once the stub reports in: the stub pins itself, so it stays loaded.</returns>
+    /// <returns>The installed hook. Dispose it once the stub reports in.</returns>
     /// <exception cref="StubInjectionException">The stub could not be written to disk, loaded or hooked in.</exception>
     public static IDisposable Inject(nint gameWindow)
     {
@@ -58,13 +57,12 @@ internal static class StubInjector
     }
 
     /// <summary>
-    /// Puts the embedded stub on disk, in a file named after its hash: a game that is still running keeps
-    /// its copy locked, and a different build gets a different name, so it never needs to overwrite it.
+    /// Writes the embedded stub to a file named after its hash, so a copy a running game holds locked never needs
+    /// overwriting.
     /// </summary>
     /// <returns>
-    /// The file, checked to be identical to the embedded stub and held open so that it can't be changed,
-    /// renamed or deleted until the game has loaded it. The stub runs with admin rights in both the launcher
-    /// and the game, but any of the user's programs can write to this folder.
+    /// The file, verified and held open so it can't be swapped before the game loads it: the folder is writable
+    /// by any of the user's programs, but the stub runs elevated.
     /// </returns>
     private static FileStream ExtractStub()
     {
@@ -83,15 +81,14 @@ internal static class StubInjector
         if (OpenIfIdentical(path, bytes) is { } existing)
             return existing;
 
-        // Missing, or not the stub this build embeds: replace it.
         File.WriteAllBytes(path, bytes);
         return OpenIfIdentical(path, bytes)
             ?? throw new IOException($"{name} changed while it was being written.");
     }
 
     /// <summary>
-    /// Opens <paramref name="path"/> sharing only reading, which blocks writes, renames and deletes while it is
-    /// open, then compares it with <paramref name="expected"/>. Null if it is missing or different.
+    /// Opens <paramref name="path"/> with read-only sharing, which blocks writes, renames and deletes. Null if it is
+    /// missing or differs from <paramref name="expected"/>.
     /// </summary>
     private static FileStream? OpenIfIdentical(string path, byte[] expected)
     {
@@ -117,7 +114,7 @@ internal static class StubInjector
         return null;
     }
 
-    /// <summary>Removes the stub files of earlier builds. One a running game still has loaded is left for next time.</summary>
+    /// <summary>Removes the stubs of earlier builds, except any a running game still has loaded.</summary>
     private static void DeleteOldCopies(string keep)
     {
         foreach (var old in Directory.EnumerateFiles(AppPaths.DataDirectory, $"{FilePrefix}*.dll"))
@@ -153,5 +150,4 @@ internal static class StubInjector
     }
 }
 
-/// <summary>Why <see cref="StubInjector.Inject"/> failed. Its message is the underlying error's, ready to show.</summary>
 internal sealed class StubInjectionException(Exception inner) : Exception(inner.Message, inner);

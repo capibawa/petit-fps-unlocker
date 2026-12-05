@@ -5,7 +5,6 @@ namespace PetitFpsUnlocker.Game;
 
 internal static class GameLauncher
 {
-    /// <summary>Starts the game with the configured Unity command line and process priority.</summary>
     public static void Start(AppSettings settings)
     {
         var startInfo = new ProcessStartInfo(settings.GamePath)
@@ -21,8 +20,7 @@ internal static class GameLauncher
             game.PriorityClass = settings.Priority;
     }
 
-    // Standard Unity player arguments (https://docs.unity3d.com/Manual/PlayerCommandLineArguments.html),
-    // then the user's own.
+    // https://docs.unity3d.com/Manual/PlayerCommandLineArguments.html
     private static IEnumerable<string> Arguments(AppSettings settings)
     {
         string[] display = settings.DisplayMode switch
