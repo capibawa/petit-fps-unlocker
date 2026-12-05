@@ -148,10 +148,10 @@ internal sealed class MainForm : ToolWindow
             BeginInvoke(MinimizeToTray);
     }
 
-    protected override void OnShown(EventArgs e)
+    // Otherwise activating the window would focus its first control, the number.
+    protected override void OnActivated(EventArgs e)
     {
-        base.OnShown(e);
-        // Don't open with the number selected and the caret in it.
+        base.OnActivated(e);
         ActiveControl = null;
     }
 
