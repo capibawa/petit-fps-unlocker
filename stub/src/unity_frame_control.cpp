@@ -148,8 +148,8 @@ std::optional<unity_frame_control::vsync_slot> unity_frame_control::vsync_path::
 	if (!settings || !memory::is_readable(settings, fields_end))
 		return std::nullopt;
 
-	const auto current = *reinterpret_cast<const int32_t*>(settings + current_level_offset);
-	const auto levels = *reinterpret_cast<uint8_t* const*>(settings + levels_offset);
+	const auto current = memory::read<int32_t>(settings + current_level_offset);
+	const auto levels = memory::read<uint8_t*>(settings + levels_offset);
 	if (current < 0 || current >= max_quality_levels || !levels)
 		return std::nullopt;
 

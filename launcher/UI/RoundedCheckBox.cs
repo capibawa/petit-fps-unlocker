@@ -1,5 +1,3 @@
-using System.Drawing.Drawing2D;
-
 namespace PetitFpsUnlocker.UI;
 
 /// <summary>A check box with a rounded box, filled with the accent colour when checked.</summary>
@@ -30,32 +28,20 @@ internal sealed class RoundedCheckBox : CheckBox
     {
         var graphics = e.Graphics;
         graphics.Clear(Parent?.BackColor ?? Theme.Background);
-        graphics.SmoothingMode = SmoothingMode.AntiAlias;
 
         var box = new RectangleF(Padding.Left + 0.5f, (Height - BoxSize) / 2f + 0.5f, BoxSize - 1, BoxSize - 1);
         var (fill, border) = Checked
             ? (Enabled ? Theme.Accent : Theme.DisabledSurface, Enabled ? Theme.AccentStrong : Theme.Border)
             : (Enabled ? Theme.Surface : Theme.DisabledSurface, Enabled && (_isHovered || Focused && ShowFocusCues) ? Theme.AccentStrong : Theme.Border);
-
-        using (var path = Theme.RoundedRectangle(box, Ui.Px(Theme.SmallRadius)))
-        {
-            using (var brush = new SolidBrush(fill))
-                graphics.FillPath(brush, path);
-            using (var pen = new Pen(border))
-                graphics.DrawPath(pen, path);
-        }
+        Theme.DrawRoundedBox(graphics, box, fill, border, Ui.Px(Theme.SmallRadius));
 
         if (Checked)
         {
-            using var pen = new Pen(Enabled ? Theme.AccentText : Theme.Muted, Ui.Px(2)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
-            graphics.DrawLines(pen, [
+            Theme.DrawStroke(graphics, Enabled ? Theme.AccentText : Theme.Muted,
                 new PointF(box.X + box.Width * 0.26f, box.Y + box.Height * 0.52f),
                 new PointF(box.X + box.Width * 0.44f, box.Y + box.Height * 0.70f),
-                new PointF(box.X + box.Width * 0.76f, box.Y + box.Height * 0.32f),
-            ]);
+                new PointF(box.X + box.Width * 0.76f, box.Y + box.Height * 0.32f));
         }
-
-        graphics.SmoothingMode = SmoothingMode.Default;
 
         var textBounds = new Rectangle(Padding.Left + BoxSize + Gap, 0, Width - Padding.Left - BoxSize - Gap, Height);
         TextRenderer.DrawText(graphics, Text, Font, textBounds, Enabled ? Theme.Text : Theme.Muted, TextFlags);

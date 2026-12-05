@@ -154,14 +154,40 @@ internal static class Theme
     public static void PaintRoundedBox(Graphics graphics, Control control, Color fill, Color border, float radius)
     {
         graphics.Clear(control.Parent?.BackColor ?? Background);
+        DrawRoundedBox(graphics, new RectangleF(0.5f, 0.5f, control.Width - 1.5f, control.Height - 1.5f), fill, border, radius);
+    }
+
+    /// <summary>A rounded box with a 1px border, at <paramref name="bounds"/>.</summary>
+    public static void DrawRoundedBox(Graphics graphics, RectangleF bounds, Color fill, Color border, float radius)
+    {
+        using var path = RoundedRectangle(bounds, radius);
+        using var brush = new SolidBrush(fill);
+        using var pen = new Pen(border);
+
         graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        graphics.FillPath(brush, path);
+        graphics.DrawPath(pen, path);
+        graphics.SmoothingMode = SmoothingMode.Default;
+    }
 
-        using var path = RoundedRectangle(new RectangleF(0.5f, 0.5f, control.Width - 1.5f, control.Height - 1.5f), radius);
-        using (var brush = new SolidBrush(fill))
-            graphics.FillPath(brush, path);
-        using (var pen = new Pen(border))
-            graphics.DrawPath(pen, path);
+    /// <summary>The soft rounded highlight behind a hovered menu or list row.</summary>
+    public static void FillHighlight(Graphics graphics, RectangleF bounds)
+    {
+        using var path = RoundedRectangle(bounds, Ui.Px(SmallRadius));
+        using var brush = new SolidBrush(AccentSoft);
 
+        graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        graphics.FillPath(brush, path);
+        graphics.SmoothingMode = SmoothingMode.Default;
+    }
+
+    /// <summary>A 2px line with rounded ends and joins through <paramref name="points"/>, for chevrons and check marks.</summary>
+    public static void DrawStroke(Graphics graphics, Color color, params PointF[] points)
+    {
+        using var pen = new Pen(color, Ui.Px(2)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+
+        graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        graphics.DrawLines(pen, points);
         graphics.SmoothingMode = SmoothingMode.Default;
     }
 
@@ -223,15 +249,8 @@ internal static class Theme
 
         protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
         {
-            if (!e.Item.Selected && !e.Item.Pressed)
-                return;
-
-            var bounds = new RectangleF(Ui.Px(2), 1, e.Item.Width - Ui.Px(4), e.Item.Height - 2);
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            using var path = RoundedRectangle(bounds, Ui.Px(SmallRadius));
-            using var brush = new SolidBrush(AccentSoft);
-            e.Graphics.FillPath(brush, path);
-            e.Graphics.SmoothingMode = SmoothingMode.Default;
+            if (e.Item.Selected || e.Item.Pressed)
+                FillHighlight(e.Graphics, new RectangleF(Ui.Px(2), 1, e.Item.Width - Ui.Px(4), e.Item.Height - 2));
         }
     }
 

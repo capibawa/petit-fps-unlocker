@@ -5,11 +5,9 @@ namespace PetitFpsUnlocker.Interop;
 /// <summary>The handful of Win32 calls .NET has no managed equivalent for.</summary>
 internal static partial class NativeMethods
 {
+    // Hooks and messages
     public const int WH_GETMESSAGE = 3;
     public const uint WM_NULL = 0;
-    private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
-
-    private delegate bool EnumWindowsProc(nint hwnd, nint lParam);
 
     [LibraryImport("user32.dll", SetLastError = true)]
     public static partial nint SetWindowsHookExW(int idHook, nint lpfn, nint hmod, uint dwThreadId);
@@ -22,12 +20,15 @@ internal static partial class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool PostThreadMessageW(uint idThread, uint msg, nint wParam, nint lParam);
 
+    // Windows. The enumerators take a managed callback, which only DllImport can marshal.
+    private delegate bool EnumWindowsProc(nint hwnd, nint lParam);
+
     [LibraryImport("user32.dll")]
     public static partial uint GetWindowThreadProcessId(nint hwnd, out uint processId);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    public static partial bool IsWindowVisible(nint hwnd);
+    private static partial bool IsWindowVisible(nint hwnd);
 
     [LibraryImport("user32.dll", EntryPoint = "GetClassNameW", StringMarshalling = StringMarshalling.Utf16)]
     private static unsafe partial int GetClassName(nint hwnd, char* className, int maxCount);
@@ -36,6 +37,23 @@ internal static partial class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool EnumWindows(EnumWindowsProc callback, nint lParam);
 
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool EnumThreadWindows(uint threadId, EnumWindowsProc callback, nint lParam);
+
+    // Window class styles
+    private const int GCL_STYLE = -26;
+    private const nint CS_DROPSHADOW = 0x20000;
+
+    [LibraryImport("user32.dll", EntryPoint = "GetClassLongPtrW")]
+    private static partial nint GetClassLongPtr(nint hwnd, int index);
+
+    [LibraryImport("user32.dll", EntryPoint = "SetClassLongPtrW")]
+    private static partial nint SetClassLongPtr(nint hwnd, int index, nint value);
+
+    // Processes and threads
+    private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+
     [LibraryImport("kernel32.dll", SetLastError = true)]
     private static partial nint OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inheritHandle, uint processId);
 
@@ -43,10 +61,20 @@ internal static partial class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool CloseHandle(nint handle);
 
+    [LibraryImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static unsafe partial bool QueryFullProcessImageName(nint process, uint flags, char* exeName, ref uint size);
+
+    [LibraryImport("kernel32.dll")]
+    private static partial uint GetCurrentThreadId();
+
+    // Fonts
+
     /// <summary>Makes a font in memory available to GDI, for this process only.</summary>
     [LibraryImport("gdi32.dll")]
     public static partial nint AddFontMemResourceEx(nint font, uint size, nint reserved, out uint fontCount);
 
+    // Desktop Window Manager
     public const uint DWMWA_WINDOW_CORNER_PREFERENCE = 33;
     public const uint DWMWA_BORDER_COLOR = 34;
     public const uint DWMWA_CAPTION_COLOR = 35;
@@ -57,42 +85,6 @@ internal static partial class NativeMethods
     /// <summary>Sets a 32-bit window attribute. Windows 10 lacks the ones above and fails harmlessly.</summary>
     [LibraryImport("dwmapi.dll")]
     public static partial int DwmSetWindowAttribute(nint hwnd, uint attribute, in int value, uint size);
-
-    private const int GCL_STYLE = -26;
-    private const nint CS_DROPSHADOW = 0x20000;
-
-    [LibraryImport("user32.dll", EntryPoint = "GetClassLongPtrW")]
-    private static partial nint GetClassLongPtr(nint hwnd, int index);
-
-    [LibraryImport("user32.dll", EntryPoint = "SetClassLongPtrW")]
-    private static partial nint SetClassLongPtr(nint hwnd, int index, nint value);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool EnumThreadWindows(uint threadId, EnumWindowsProc callback, nint lParam);
-
-    [LibraryImport("kernel32.dll")]
-    private static partial uint GetCurrentThreadId();
-
-    /// <summary>
-    /// Turns off the drop shadow of this thread's top-level windows whose class name contains
-    /// <paramref name="classNameFragment"/>. The shadow is a style of the window class, so this also covers
-    /// windows of that class created later.
-    /// </summary>
-    public static void RemoveDropShadow(string classNameFragment) => EnumThreadWindows(GetCurrentThreadId(), (hwnd, _) =>
-    {
-        if (GetClassName(hwnd).Contains(classNameFragment, StringComparison.Ordinal))
-        {
-            var style = GetClassLongPtr(hwnd, GCL_STYLE);
-            if ((style & CS_DROPSHADOW) != 0)
-                SetClassLongPtr(hwnd, GCL_STYLE, style & ~CS_DROPSHADOW);
-        }
-        return true;
-    }, 0);
-
-    [LibraryImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static unsafe partial bool QueryFullProcessImageName(nint process, uint flags, char* exeName, ref uint size);
 
     /// <summary>The first visible top-level window of <paramref name="processId"/> with the given class.</summary>
     public static nint FindVisibleWindow(int processId, string className)
@@ -111,6 +103,22 @@ internal static partial class NativeMethods
     }
 
     /// <summary>
+    /// Turns off the drop shadow of this thread's top-level windows whose class name contains
+    /// <paramref name="classNameFragment"/>. The shadow is a style of the window class, so this also covers
+    /// windows of that class created later.
+    /// </summary>
+    public static void RemoveDropShadow(string classNameFragment) => EnumThreadWindows(GetCurrentThreadId(), (hwnd, _) =>
+    {
+        if (GetClassName(hwnd).Contains(classNameFragment, StringComparison.Ordinal))
+        {
+            var style = GetClassLongPtr(hwnd, GCL_STYLE);
+            if ((style & CS_DROPSHADOW) != 0)
+                SetClassLongPtr(hwnd, GCL_STYLE, style & ~CS_DROPSHADOW);
+        }
+        return true;
+    }, 0);
+
+    /// <summary>
     /// The executable path of a running process. Unlike <c>Process.MainModule</c>, this only needs
     /// limited query access.
     /// </summary>
@@ -122,8 +130,9 @@ internal static partial class NativeMethods
 
         try
         {
-            var buffer = stackalloc char[1024];
-            uint size = 1024;
+            const int capacity = 1024;
+            var buffer = stackalloc char[capacity];
+            var size = (uint)capacity;
             return QueryFullProcessImageName(process, 0, buffer, ref size) ? new string(buffer, 0, (int)size) : null;
         }
         finally
@@ -134,8 +143,10 @@ internal static partial class NativeMethods
 
     private static unsafe string GetClassName(nint hwnd)
     {
-        var buffer = stackalloc char[256];
-        var length = GetClassName(hwnd, buffer, 256);
+        // Window class names are at most 256 characters.
+        const int capacity = 256;
+        var buffer = stackalloc char[capacity];
+        var length = GetClassName(hwnd, buffer, capacity);
         return new string(buffer, 0, length);
     }
 }

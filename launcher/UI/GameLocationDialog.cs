@@ -57,6 +57,12 @@ internal sealed class GameLocationDialog : ToolWindow
         Controls.Add(Ui.Rows(1, [.. rows]));
     }
 
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        _path.Select(0, 0); // show the start of the path rather than a selected tail
+    }
+
     /// <summary>
     /// As wide as the hint above the field, so the two line up, unless a path needs more room to show in full.
     /// </summary>
@@ -66,12 +72,6 @@ internal sealed class GameLocationDialog : ToolWindow
         var chrome = RoundedField.HorizontalPadding + Ui.Px(4);
         var widestPath = paths.Select(path => TextRenderer.MeasureText(path, _path.Font).Width).DefaultIfEmpty(0).Max();
         return Math.Max(hintWidth, widestPath + chrome);
-    }
-
-    protected override void OnShown(EventArgs e)
-    {
-        base.OnShown(e);
-        _path.Select(0, 0); // show the start of the path rather than a selected tail
     }
 
     private void Browse()

@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Drawing.Drawing2D;
 
 namespace PetitFpsUnlocker.UI;
 
@@ -54,13 +53,10 @@ internal sealed class ChoiceBox : Control
 
         var center = new PointF(Width - ArrowWidth / 2f, Height / 2f);
         var half = Ui.Px(4);
-        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        using var pen = new Pen(Enabled ? Theme.Muted : Theme.Border, Ui.Px(2)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
-        e.Graphics.DrawLines(pen, [
+        Theme.DrawStroke(e.Graphics, Enabled ? Theme.Muted : Theme.Border,
             new PointF(center.X - half, center.Y - half / 2f),
             new PointF(center.X, center.Y + half / 2f),
-            new PointF(center.X + half, center.Y - half / 2f),
-        ]);
+            new PointF(center.X + half, center.Y - half / 2f));
     }
 
     protected override void OnMouseDown(MouseEventArgs e)
@@ -206,13 +202,7 @@ internal sealed class ChoiceBox : Control
             {
                 var row = RowBounds(index);
                 if (index == _hotIndex)
-                {
-                    e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                    using var path = Theme.RoundedRectangle(Rectangle.Inflate(row, -Ui.Px(3), 0), Ui.Px(Theme.SmallRadius));
-                    using var brush = new SolidBrush(Theme.AccentSoft);
-                    e.Graphics.FillPath(brush, path);
-                    e.Graphics.SmoothingMode = SmoothingMode.Default;
-                }
+                    Theme.FillHighlight(e.Graphics, Rectangle.Inflate(row, -Ui.Px(3), 0));
 
                 // Lined up with the text in the box; the list starts 1px further in, inside its border.
                 var text = row with { X = TextInset - 1, Width = row.Width - TextInset };

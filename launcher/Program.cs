@@ -6,8 +6,8 @@ namespace PetitFpsUnlocker;
 
 internal static class Program
 {
-    // Signalled by a second launch so the running instance comes to the front instead.
     private const string InstanceMutexName = "PetitFpsUnlocker.Instance";
+    // Signalled by a second launch so the running instance comes to the front instead.
     private const string ShowEventName = "PetitFpsUnlocker.Show";
 
     [STAThread]
