@@ -88,4 +88,4 @@ If the status line says **outdated pattern**, the game's `UnityPlayer.dll` has c
 
 ## License
 
-[MIT](LICENSE). Includes code adapted from [genshin-fps-unlock](https://github.com/34736384/genshin-fps-unlock) by 34736384, also MIT licensed.
+[MIT](LICENSE). Based on [genshin-fps-unlock](https://github.com/34736384/genshin-fps-unlock) by 34736384, also MIT licensed.
