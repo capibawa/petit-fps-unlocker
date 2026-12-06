@@ -25,9 +25,6 @@ internal static class Theme
     public static Color Accent => Palette.Accent;
     public static Color AccentHover => Palette.AccentHover;
     public static Color AccentPressed => Palette.AccentPressed;
-    public static Color Primary => Palette.Primary;
-    public static Color PrimaryHover => Palette.PrimaryHover;
-    public static Color PrimaryPressed => Palette.PrimaryPressed;
     public static Color AccentStrong => Palette.AccentStrong;
     public static Color AccentText => Palette.AccentText;
     public static Color Idle => Palette.Idle;

@@ -34,7 +34,7 @@ internal sealed class RoundedButton : Button
         }
     }
 
-    /// <summary>Filled in the primary colour instead of outlined.</summary>
+    /// <summary>Filled in the accent colour instead of outlined.</summary>
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool Primary
     {
@@ -57,7 +57,7 @@ internal sealed class RoundedButton : Button
     {
         // Disabled, it's outlined and faded like any other control.
         var fill = !Enabled ? Theme.DisabledSurface
-            : Primary ? StateColor(Theme.Primary, Theme.PrimaryHover, Theme.PrimaryPressed)
+            : Primary ? StateColor(Theme.Accent, Theme.AccentHover, Theme.AccentPressed)
             : StateColor(Theme.Surface, Theme.SurfaceHover, Theme.SurfacePressed);
         var border = !Enabled ? Theme.Border : Primary ? fill : _hover.Between(Theme.Border, Theme.BorderHover);
         var radius = Pill ? Height / 2f : Ui.Px(Theme.Radius);

@@ -24,7 +24,7 @@ internal sealed class ToggleSwitch : CheckBox
     {
         // Hovering darkens the track while off and lightens it while on; only keyboard focus outlines it.
         var off = _hover.Between(Theme.Border, Theme.TrackHover);
-        var on = _hover.Between(Theme.Primary, Theme.PrimaryHover);
+        var on = _hover.Between(Theme.Accent, Theme.AccentHover);
         var track = Enabled ? Transition.Blend(off, on, _color.Value) : Theme.DisabledSurface;
         var border = !Enabled ? Theme.Border : Focused && ShowFocusCues ? Theme.AccentStrong : track;
         Theme.PaintRoundedBox(e.Graphics, this, track, border, Height / 2f);
