@@ -4,7 +4,7 @@ namespace PetitFpsUnlocker.UI;
 internal class RoundedField : Panel
 {
     /// <summary>The space left and right of the text box, together.</summary>
-    public static int HorizontalPadding => 2 * Ui.Px(8);
+    public static int HorizontalPadding => 2 * Ui.Px(10);
 
     private readonly Transition _hover;
 

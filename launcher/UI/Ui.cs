@@ -122,7 +122,7 @@ internal static class Ui
 
     public static NumberInput Number(int value, int min, int max, Action<int> onChange)
     {
-        var number = new NumberInput(min, max, value, Control.DefaultFont, Px(56));
+        var number = new NumberInput(min, max, value, Control.DefaultFont, Px(52));
         number.ValueCommitted += onChange;
         return number;
     }

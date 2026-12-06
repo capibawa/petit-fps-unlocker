@@ -39,7 +39,9 @@ internal sealed class ChoiceBox : Control
 
     // Shared with the open list and text fields, so their text lines up.
     private static int TextInset => RoundedField.HorizontalPadding / 2;
-    private static int ArrowWidth => Ui.Px(28);
+    private static int ChevronHalfWidth => Ui.Px(4);
+    // Set in by a stroke's width, so its ink sits as far from the edge as the text's, which starts a little past the inset.
+    private static int ArrowWidth => 2 * (TextInset + ChevronHalfWidth + (int)MathF.Ceiling(Theme.StrokeWidth));
 
     protected override void OnPaint(PaintEventArgs e)
     {
@@ -53,7 +55,7 @@ internal sealed class ChoiceBox : Control
 
         // The chevron turns to point up while the list is open.
         var center = new PointF(Width - ArrowWidth / 2f, Height / 2f);
-        var half = Ui.Px(4);
+        var half = ChevronHalfWidth;
         var angle = MathF.PI * _open.Value;
         PointF Turned(float x, float y) => new(
             center.X + x * MathF.Cos(angle) - y * MathF.Sin(angle),

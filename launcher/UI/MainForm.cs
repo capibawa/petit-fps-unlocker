@@ -36,7 +36,7 @@ internal sealed class MainForm : ToolWindow
         using (var icon = typeof(MainForm).Assembly.GetManifestResourceStream("icon.ico")!)
             Icon = new Icon(icon);
 
-        _fpsInput = new NumberInput(AppSettings.MinFps, AppSettings.MaxFps, settings.FpsTarget, new Font(Theme.FontFamily, 20f, FontStyle.Bold), Ui.Px(80));
+        _fpsInput = new NumberInput(AppSettings.MinFps, AppSettings.MaxFps, settings.FpsTarget, new Font(Theme.FontFamily, 20f, FontStyle.Bold), Ui.Px(76));
         _fpsInput.ValueCommitted += fps => SelectFps(fps);
         _fpsInput.SetToolTip(Tips, $"Type a frame rate ({AppSettings.MinFps}–{AppSettings.MaxFps}), or use the arrow keys or mouse wheel");
 
