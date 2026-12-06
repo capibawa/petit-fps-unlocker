@@ -8,6 +8,9 @@ internal static class Ui
     /// <summary>Converts a size designed at 96 DPI (100%) to pixels on this display.</summary>
     public static int Px(int logical) => (int)Math.Round(logical * DpiScale);
 
+    /// <summary>The width of drop-downs and text fields, so they line up.</summary>
+    public static int ChoiceWidth => Px(190);
+
     /// <summary>
     /// Lays out <paramref name="rows"/> top to bottom in a grid that sizes itself to its content.
     /// A row with fewer cells than <paramref name="columns"/> stretches its last cell across the rest.
@@ -60,6 +63,31 @@ internal static class Ui
         return label;
     }
 
+    /// <summary>A section heading above a <see cref="SettingsCard"/>.</summary>
+    public static Label Heading(string text) => new FlushLabel
+    {
+        Text = text,
+        Font = Theme.BoldFont,
+        ForeColor = Theme.Muted,
+        Margin = new Padding(Px(4), Px(4), 3, Px(6)),
+    };
+
+    /// <summary>The muted line under a setting's title in a <see cref="SettingsCard"/>.</summary>
+    public static Label Description(string text) => new FlushLabel
+    {
+        Text = text,
+        Font = Theme.SmallFont,
+        ForeColor = Theme.Muted,
+        Margin = new Padding(0, Px(2), 0, 0),
+    };
+
+    public static ToggleSwitch Toggle(bool value, Action<bool> onChange)
+    {
+        var toggle = new ToggleSwitch { Checked = value };
+        toggle.CheckedChanged += (_, _) => onChange(toggle.Checked);
+        return toggle;
+    }
+
     public static CheckBox Check(string text, bool value, Action<bool> onChange, ToolTip? tips = null, string? tip = null)
     {
         var check = new RoundedCheckBox { Text = text, Checked = value, Anchor = AnchorStyles.Left };
@@ -77,7 +105,7 @@ internal static class Ui
 
     public static RoundedField TextInput(string value, Action<string> onChange)
     {
-        var box = new TextBox { Text = value, Width = Px(220), Anchor = AnchorStyles.Left | AnchorStyles.Right };
+        var box = new TextBox { Text = value, Width = ChoiceWidth - RoundedField.HorizontalPadding, Anchor = AnchorStyles.Left | AnchorStyles.Right };
         box.TextChanged += (_, _) => onChange(box.Text);
         return new RoundedField(box);
     }
@@ -88,7 +116,7 @@ internal static class Ui
         var values = labels.Keys.ToArray();
         var choice = new ChoiceBox([.. labels.Values], Math.Max(0, Array.IndexOf(values, value)))
         {
-            Width = Px(190),
+            Width = ChoiceWidth,
             Anchor = AnchorStyles.Left | AnchorStyles.Right,
         };
         choice.SelectedIndexChanged += index => onChange(values[index]);

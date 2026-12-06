@@ -27,7 +27,7 @@ internal sealed class SettingsForm : ToolWindow
 
     private readonly AppSettings _settings;
 
-    private readonly FlowLayoutPanel _tabs = new() { AutoSize = true, WrapContents = false, Margin = new Padding(3, 3, 3, Ui.Px(6)) };
+    private readonly FlowLayoutPanel _tabs = new() { AutoSize = true, WrapContents = false, Margin = new Padding(3, 3, 3, Ui.Px(10)) };
     private readonly Panel _pages = new() { Margin = Padding.Empty };
     private readonly List<(RoundedButton Tab, Control Page)> _tabPages = [];
 
@@ -35,14 +35,16 @@ internal sealed class SettingsForm : ToolWindow
     {
         _settings = settings;
 
-        AddPage("General", GeneralTab());
-        AddPage("Launch options", LaunchTab());
+        AddPage("General", GeneralPage());
+        AddPage("Launch options", LaunchPage());
         ShowPage(_tabPages[0].Page);
 
         var close = Ui.Button("Close", Close).AsSecondary();
         CancelButton = close;
 
-        Controls.Add(Ui.Rows(1, [_tabs], [_pages], [close]));
+        var layout = Ui.Rows(1, [_tabs], [_pages], [close]);
+        layout.Padding = new Padding(Ui.Px(14), Ui.Px(10), Ui.Px(14), Ui.Px(12));
+        Controls.Add(layout);
     }
 
     // Sized to the largest page, so switching tabs doesn't resize the window.
@@ -61,46 +63,76 @@ internal sealed class SettingsForm : ToolWindow
         base.OnFormClosed(e);
     }
 
-    private TableLayoutPanel GeneralTab() => Ui.Rows(1,
-        [Ui.Check("Disable VSync", _settings.DisableVSync, value => _settings.DisableVSync = value, Tips,
-            "Lets the frame rate go above your monitor's refresh rate")],
-        [Ui.Check("Power saving", _settings.PowerSave, value => _settings.PowerSave = value, Tips,
-            $"Drops to {SharedState.BackgroundFps} FPS while the game is not the active window")],
-        [Ui.Check("Start minimized to tray", _settings.StartMinimized, value => _settings.StartMinimized = value)],
-        [Ui.Check("Close the unlocker when the game exits", _settings.AutoClose, value => _settings.AutoClose = value, Tips,
-            "Only when the unlocker started the game")]);
+    private TableLayoutPanel GeneralPage() => Ui.Rows(1,
+        [Ui.Heading("Frame rate")],
+        [new SettingsCard()
+            .Add("Disable VSync", "Lets the frame rate go above your monitor's refresh rate",
+                Ui.Toggle(_settings.DisableVSync, value => _settings.DisableVSync = value))
+            .Add("Power saving", $"Drops to {SharedState.BackgroundFps} FPS while the game is in the background",
+                Ui.Toggle(_settings.PowerSave, value => _settings.PowerSave = value))],
+        [Ui.Heading("Unlocker")],
+        [new SettingsCard()
+            .Add("Start minimized", "Opens in the tray instead of a window",
+                Ui.Toggle(_settings.StartMinimized, value => _settings.StartMinimized = value))
+            .Add("Close with the game", "Exits when a game it started closes",
+                Ui.Toggle(_settings.AutoClose, value => _settings.AutoClose = value))]);
 
-    private TableLayoutPanel LaunchTab()
+    private TableLayoutPanel LaunchPage()
     {
-        var width = Ui.Number(_settings.ResolutionWidth, AppSettings.MinResolution, AppSettings.MaxResolutionWidth, value => _settings.ResolutionWidth = value);
-        var height = Ui.Number(_settings.ResolutionHeight, AppSettings.MinResolution, AppSettings.MaxResolutionHeight, value => _settings.ResolutionHeight = value);
-        var customResolution = Ui.Check("Custom resolution", _settings.UseCustomResolution, value =>
-        {
-            _settings.UseCustomResolution = value;
-            width.Enabled = height.Enabled = value;
-        });
-        width.Enabled = height.Enabled = _settings.UseCustomResolution;
+        var note = Ui.Note("These apply when the unlocker starts the game.");
+        note.Margin = new Padding(Ui.Px(4), 0, 3, Ui.Px(12));
 
-        var resolution = new FlowLayoutPanel { AutoSize = true, Margin = Padding.Empty, WrapContents = false };
-        resolution.Controls.AddRange([width, Ui.Label("×"), height]);
-
-        var monitor = Ui.Number(_settings.Monitor, 0, AppSettings.MaxMonitor, value => _settings.Monitor = value);
-        monitor.SetToolTip(Tips, "0 uses the game's own choice");
-
-        return Ui.Rows(2,
-            [Ui.Note("These apply when the game is started from the unlocker.")],
-            [Ui.Label("Process priority"), Ui.Choice(_settings.Priority, PriorityLabels, value => _settings.Priority = value)],
-            [Ui.Label("Display mode"), Ui.Choice(_settings.DisplayMode, DisplayModeLabels, value => _settings.DisplayMode = value)],
-            [customResolution, resolution],
-            [Ui.Label("Monitor"), monitor],
-            [Ui.Label("Extra arguments"), Ui.TextInput(_settings.ExtraArguments, value => _settings.ExtraArguments = value)]);
+        return Ui.Rows(1,
+            [note],
+            [Ui.Heading("Display")],
+            [new SettingsCard()
+                .Add("Display mode", Ui.Choice(_settings.DisplayMode, DisplayModeLabels, value => _settings.DisplayMode = value))
+                .Add("Monitor", MonitorChoice())
+                .Add("Custom resolution", "Instead of the game's own", ResolutionInput())],
+            [Ui.Heading("Process")],
+            [new SettingsCard()
+                .Add("Priority", Ui.Choice(_settings.Priority, PriorityLabels, value => _settings.Priority = value))
+                .Add("Extra arguments", "Passed to the game as is", Ui.TextInput(_settings.ExtraArguments, value => _settings.ExtraArguments = value))]);
     }
 
-    private void AddPage(string title, Control page)
+    // Width × height, and the switch that turns them on.
+    private FlowLayoutPanel ResolutionInput()
+    {
+        var size = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            WrapContents = false,
+            Enabled = _settings.UseCustomResolution,
+            Margin = new Padding(0, 0, Ui.Px(12), 0),
+            Controls =
+            {
+                Ui.Number(_settings.ResolutionWidth, AppSettings.MinResolution, AppSettings.MaxResolutionWidth, value => _settings.ResolutionWidth = value),
+                Ui.Label("×"),
+                Ui.Number(_settings.ResolutionHeight, AppSettings.MinResolution, AppSettings.MaxResolutionHeight, value => _settings.ResolutionHeight = value),
+            },
+        };
+        var toggle = Ui.Toggle(_settings.UseCustomResolution, value => _settings.UseCustomResolution = size.Enabled = value);
+        toggle.Anchor = AnchorStyles.None; // centred on the fields
+
+        return new FlowLayoutPanel { AutoSize = true, WrapContents = false, Controls = { size, toggle } };
+    }
+
+    // Unity numbers monitors from 1; 0 keeps the game's own choice.
+    private ChoiceBox MonitorChoice()
+    {
+        var count = Math.Clamp(Math.Max(Screen.AllScreens.Length, _settings.Monitor), 1, AppSettings.MaxMonitor);
+        string[] labels = ["Game default", .. Enumerable.Range(1, count).Select(monitor => $"Monitor {monitor}")];
+        var choice = new ChoiceBox(labels, _settings.Monitor) { Width = Ui.ChoiceWidth };
+        choice.SelectedIndexChanged += index => _settings.Monitor = index;
+        return choice;
+    }
+
+    private void AddPage(string title, TableLayoutPanel page)
     {
         var tab = Ui.Chip(title, () => ShowPage(page));
         _tabs.Controls.Add(tab);
 
+        page.Padding = Padding.Empty;
         page.Dock = DockStyle.Fill;
         _pages.Controls.Add(page);
         _tabPages.Add((tab, page));

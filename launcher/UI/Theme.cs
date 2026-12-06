@@ -44,12 +44,16 @@ internal static class Theme
     /// <summary>The default font in bold, for buttons.</summary>
     public static Font BoldFont { get; private set; } = SystemFonts.MessageBoxFont!;
 
+    /// <summary>A smaller font, for descriptions under a setting.</summary>
+    public static Font SmallFont { get; private set; } = SystemFonts.MessageBoxFont!;
+
     /// <summary>Must run before the first window is created.</summary>
     public static void Apply()
     {
         FontFamily = LoadNunito();
         var font = new Font(FontFamily, 10f);
         BoldFont = new Font(font, FontStyle.Bold);
+        SmallFont = new Font(FontFamily, 9f);
         Application.SetDefaultFont(font);
         ToolStripManager.Renderer = new MenuRenderer();
     }
