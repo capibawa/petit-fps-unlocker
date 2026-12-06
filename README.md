@@ -33,6 +33,30 @@ Like the [Genshin FPS Unlock](https://github.com/34736384/genshin-fps-unlock) to
 
 Petit Planet ships two kernel anti-cheat drivers (`HoYoKProtect.sys` and `KProtect.sys`), but in game version 1.0.0 neither is loaded while the game runs.
 
+## Gallery
+
+Six themes, picked in **Settings**:
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/main-cream.png" alt="Main window, Cream theme" width="280"><br>Cream</td>
+    <td align="center"><img src="docs/images/main-sky.png" alt="Main window, Sky theme" width="280"><br>Sky</td>
+    <td align="center"><img src="docs/images/main-lavender.png" alt="Main window, Lavender theme" width="280"><br>Lavender</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/main-strawberry.png" alt="Main window, Strawberry theme" width="280"><br>Strawberry</td>
+    <td align="center"><img src="docs/images/main-peach.png" alt="Main window, Peach theme" width="280"><br>Peach</td>
+    <td align="center"><img src="docs/images/main-mint.png" alt="Main window, Mint theme" width="280"><br>Mint</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/settings-general.png" alt="Settings, General tab" width="400"><br>Settings</td>
+    <td align="center"><img src="docs/images/settings-launch.png" alt="Settings, Launch options tab" width="400"><br>Launch options</td>
+  </tr>
+</table>
+
 ## For developers
 
 ### Building
