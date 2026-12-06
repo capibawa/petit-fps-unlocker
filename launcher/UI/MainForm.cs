@@ -91,7 +91,7 @@ internal sealed class MainForm : ToolWindow
         Controls.Add(menu);
         MainMenuStrip = menu;
 
-        // Emphasised as the default action, the one double-clicking the icon does.
+        // Emphasised as the default action, the one clicking the icon does.
         var show = Ui.MenuItem("Show", RestoreFromTray);
         show.Font = Theme.SemiBoldFont;
 
@@ -102,9 +102,14 @@ internal sealed class MainForm : ToolWindow
             ContextMenuStrip = Ui.ContextMenu(
                 show,
                 _startMenuItem,
+                new ToolStripSeparator(),
                 Ui.MenuItem("Exit", Close)),
         };
-        _tray.DoubleClick += (_, _) => RestoreFromTray();
+        _tray.MouseClick += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left)
+                RestoreFromTray();
+        };
 
         UpdateFpsControls();
         ClearFocusOnClick(this);
@@ -200,6 +205,10 @@ internal sealed class MainForm : ToolWindow
             SessionState.Error => Theme.Error,
             _ => Theme.Idle,
         };
+
+        // So hovering the tray icon says how it's going. NotifyIcon refuses text past 127 characters.
+        var tip = $"{Text}\n{status.Text}";
+        _tray.Text = tip.Length <= 127 ? tip : tip[..126] + "…";
     }
 
     private void SetCanStartGame(bool canStart) => _startButton.Enabled = _startMenuItem.Enabled = canStart;
