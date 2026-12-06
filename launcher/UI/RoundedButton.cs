@@ -18,7 +18,7 @@ internal sealed class RoundedButton : Button
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
             ControlStyles.ResizeRedraw, true);
         FlatStyle = FlatStyle.Flat; // sized without the 3D border's extra room
-        Font = Theme.BoldFont;
+        Font = Theme.SemiBoldFont;
         Cursor = Cursors.Hand;
     }
 

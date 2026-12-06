@@ -9,7 +9,7 @@ internal sealed class AboutDialog : ToolWindow
 
         var layout = Ui.Rows(1,
             [Header(icon)],
-            [new SettingsCard(Theme.BoldFont)
+            [new SettingsCard(Theme.SemiBoldFont)
                 .Add("capibawa", "Author", new GitHubLink("capibawa/petit-fps-unlocker", "Petit FPS Unlocker on GitHub"))
                 .Add("Nunito", "Font, under the SIL Open Font License", new GitHubLink("googlefonts/nunito", "Nunito on GitHub"))],
             [close]);

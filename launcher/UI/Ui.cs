@@ -88,7 +88,7 @@ internal static class Ui
     public static Label Heading(string text) => new FlushLabel
     {
         Text = text,
-        Font = Theme.BoldFont,
+        Font = Theme.SemiBoldFont,
         ForeColor = Theme.Muted,
         Margin = new Padding(Px(4), Px(4), 3, Px(6)),
     };

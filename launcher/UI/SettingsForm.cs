@@ -131,7 +131,7 @@ internal sealed class SettingsForm : ToolWindow
                 var item = Ui.MenuItem(text, () => SetGameLocation(path));
                 item.ToolTipText = path;
                 if (path.Equals(_settings.GamePath, StringComparison.OrdinalIgnoreCase))
-                    item.Font = Theme.BoldFont;
+                    item.Font = Theme.SemiBoldFont;
                 return item;
             }),
             new ToolStripSeparator(),

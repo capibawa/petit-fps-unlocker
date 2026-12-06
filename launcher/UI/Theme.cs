@@ -41,8 +41,11 @@ internal static class Theme
 
     public static FontFamily FontFamily { get; private set; } = SystemFonts.MessageBoxFont!.FontFamily;
 
-    /// <summary>The default font in bold, for buttons.</summary>
-    public static Font BoldFont { get; private set; } = SystemFonts.MessageBoxFont!;
+    /// <summary>
+    /// The default font in semibold, for buttons, headings and names. Bold is kept for large text, where it doesn't look
+    /// heavy.
+    /// </summary>
+    public static Font SemiBoldFont { get; private set; } = SystemFonts.MessageBoxFont!;
 
     /// <summary>A smaller font, for descriptions under a setting.</summary>
     public static Font SmallFont { get; private set; } = SystemFonts.MessageBoxFont!;
@@ -50,9 +53,11 @@ internal static class Theme
     /// <summary>Must run before the first window is created.</summary>
     public static void Apply()
     {
-        FontFamily = LoadNunito();
+        LoadNunito();
+        // The files name their families oddly, but these are Nunito's regular and bold, and its semibold.
+        FontFamily = new FontFamily("Nunito ExtraLight", BundledFonts);
         var font = new Font(FontFamily, 10f);
-        BoldFont = new Font(font, FontStyle.Bold);
+        SemiBoldFont = new Font(new FontFamily("Nunito ExtraLight SemiBold", BundledFonts), 10f);
         SmallFont = new Font(FontFamily, 9f);
         Application.SetDefaultFont(font);
         ToolStripManager.Renderer = new MenuRenderer();
@@ -211,9 +216,9 @@ internal static class Theme
     private static void Outlined(RoundedButton button) =>
         button.SetColors(fill: Surface, hover: AccentSoft, pressed: AccentSoft, border: Border, text: Text);
 
-    private static FontFamily LoadNunito()
+    private static void LoadNunito()
     {
-        foreach (var name in new[] { "Nunito-Regular.ttf", "Nunito-Bold.ttf" })
+        foreach (var name in new[] { "Nunito-Regular.ttf", "Nunito-SemiBold.ttf", "Nunito-Bold.ttf" })
         {
             using var stream = typeof(Theme).Assembly.GetManifestResourceStream(name)!;
             var bytes = new byte[stream.Length];
@@ -227,9 +232,6 @@ internal static class Theme
             // Native controls and TextRenderer draw with GDI, which keeps its own list of fonts.
             NativeMethods.AddFontMemResourceEx(memory, (uint)bytes.Length, 0, out _);
         }
-
-        // Both files are one family, though it is named "Nunito ExtraLight".
-        return BundledFonts.Families[0];
     }
 
     private static void SetWindowAttribute(nint hwnd, uint attribute, int value) =>

@@ -67,11 +67,15 @@ internal sealed class MainForm : ToolWindow
             Margin = new Padding(3, Ui.Px(4), 3, Ui.Px(8)),
             Controls = { _statusDot, _status },
         };
+        // Semibold like the settings window's section headings.
+        var heading = Ui.Note("Target frame rate");
+        heading.Font = Theme.SemiBoldFont;
+
         _startButton = Ui.Button("Start Game", StartGame).AsPrimary();
         _startMenuItem = Ui.MenuItem("Start Game", StartGame);
 
         var layout = Ui.Rows(2,
-            [Ui.Note("Target frame rate")],
+            [heading],
             [new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty, Controls = { _fpsInput, unit } }],
             [chips],
             [statusLine],
@@ -87,12 +91,16 @@ internal sealed class MainForm : ToolWindow
         Controls.Add(menu);
         MainMenuStrip = menu;
 
+        // Emphasised as the default action, the one double-clicking the icon does.
+        var show = Ui.MenuItem("Show", RestoreFromTray);
+        show.Font = Theme.SemiBoldFont;
+
         _tray = new NotifyIcon
         {
             Icon = new Icon(Icon, SystemInformation.SmallIconSize),
             Text = Text,
             ContextMenuStrip = Ui.ContextMenu(
-                Ui.MenuItem("Show", RestoreFromTray),
+                show,
                 _startMenuItem,
                 Ui.MenuItem("Exit", Close)),
         };

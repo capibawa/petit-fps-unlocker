@@ -37,6 +37,7 @@
     <EmbeddedResource Include="Resources\icon.ico" LogicalName="icon.ico" />
     <!-- Nunito (Latin subset, from Fontsource), under the SIL Open Font License, which travels with it. -->
     <EmbeddedResource Include="Resources\Fonts\Nunito-Regular.ttf" LogicalName="Nunito-Regular.ttf" />
+    <EmbeddedResource Include="Resources\Fonts\Nunito-SemiBold.ttf" LogicalName="Nunito-SemiBold.ttf" />
     <EmbeddedResource Include="Resources\Fonts\Nunito-Bold.ttf" LogicalName="Nunito-Bold.ttf" />
     <EmbeddedResource Include="Resources\Fonts\OFL.txt" LogicalName="Nunito-OFL.txt" />
   </ItemGroup>

@@ -177,7 +177,7 @@ internal sealed class ChoiceBox : Control
             _items = items;
             _selectedIndex = _hotIndex = selectedIndex;
             Font = font;
-            _selectedFont = new Font(font, FontStyle.Bold);
+            _selectedFont = new Font(Theme.SemiBoldFont.FontFamily, font.Size);
             _rowHeight = TextRenderer.MeasureText("Ag", font, Size.Empty, TextFormatFlags.NoPadding).Height + Ui.Px(8);
             Size = new Size(width, _rowHeight * items.Count + 2 * EdgePadding);
             Cursor = Cursors.Hand;
