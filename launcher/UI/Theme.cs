@@ -234,7 +234,9 @@ internal static class Theme
     /// <summary>Draws <paramref name="tips"/> in the theme's colours and font, rounded and without a shadow.</summary>
     public static void Style(ToolTip tips)
     {
-        const TextFormatFlags flags = TextFormatFlags.NoPrefix | TextFormatFlags.WordBreak;
+        // Sentences wrap; a path stays on one line, as it would break mid-name.
+        static TextFormatFlags Flags(string text) =>
+            TextFormatFlags.NoPrefix | (Path.IsPathFullyQualified(text) ? TextFormatFlags.SingleLine : TextFormatFlags.WordBreak);
         var padding = new Size(Ui.Px(8), Ui.Px(5));
         var maxWidth = Ui.Px(320);
 
@@ -245,7 +247,7 @@ internal static class Theme
         {
             NativeMethods.RemoveDropShadow("tooltips_class32");
             var text = tips.GetToolTip(e.AssociatedControl);
-            var size = TextRenderer.MeasureText(text, Control.DefaultFont, new Size(maxWidth, 0), flags);
+            var size = TextRenderer.MeasureText(text, Control.DefaultFont, new Size(maxWidth, 0), Flags(text));
             e.ToolTipSize = size + padding + padding + new Size(2, 2);
         };
         tips.Draw += (_, e) =>
@@ -257,7 +259,7 @@ internal static class Theme
                 DrawPopupBorder(graphics, new RectangleF(0, 0, content.Width, content.Height), TipRadius);
                 var text = Rectangle.Inflate(new Rectangle(Point.Empty, content.Size), -padding.Width - 1, -padding.Height - 1);
                 // Given its background, which ClearType blends with.
-                TextRenderer.DrawText(graphics, e.ToolTipText, Control.DefaultFont, text, Text, Surface, flags);
+                TextRenderer.DrawText(graphics, e.ToolTipText, Control.DefaultFont, text, Text, Surface, Flags(e.ToolTipText));
             }
 
             var hdc = e.Graphics.GetHdc();

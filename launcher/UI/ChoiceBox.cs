@@ -169,7 +169,13 @@ internal sealed class ChoiceBox : Control
             BeginInvoke(menu.Dispose);
         };
         _menu = menu;
-        menu.Show(this, new Point(0, Height + Ui.Px(2)));
+        // Above the box when it doesn't fit below, rather than over it.
+        var gap = Ui.Px(2);
+        var height = list.Height + menu.Padding.Vertical;
+        var screen = Screen.FromControl(this).WorkingArea;
+        var top = PointToScreen(Point.Empty).Y;
+        var above = top + Height + gap + height > screen.Bottom && top - gap - height >= screen.Top;
+        menu.Show(this, new Point(0, above ? -gap - height : Height + gap));
         _open.Set(true);
     }
 

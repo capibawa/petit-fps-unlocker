@@ -132,14 +132,28 @@ internal sealed class SettingsForm : ToolWindow
         {
             var text = Ui.CompactPath(GameFolder(path), Control.DefaultFont, GameLocationWidth).Replace("&", "&&"); // & marks a shortcut key in menus
             var item = Ui.MenuItem(text, () => SetGameLocation(path));
-            item.ToolTipText = path;
             item.Checked = path.Equals(_settings.GamePath, StringComparison.OrdinalIgnoreCase);
+            // The full path, under the row, in the window's tooltip rather than the menu's own, which isn't themed.
+            item.MouseHover += (_, _) =>
+            {
+                Tips.SetToolTip(menu, path);
+                Tips.Show(path, menu, Theme.MenuTextInset - Ui.Px(8), item.Bounds.Bottom + Ui.Px(2));
+            };
+            item.MouseLeave += (_, _) =>
+            {
+                Tips.Hide(menu);
+                Tips.SetToolTip(menu, null);
+            };
             menu.Items.Add(item);
         }
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(Ui.MenuItem("Browse…", BrowseForGame));
-        menu.ShowItemToolTips = true;
-        menu.Closed += (_, _) => BeginInvoke(menu.Dispose);
+        menu.Closed += (_, _) =>
+        {
+            Tips.Hide(menu);
+            Tips.SetToolTip(menu, null);
+            BeginInvoke(menu.Dispose);
+        };
         // With its text in line with the path's.
         menu.Show(_gameLocation, new Point(-Theme.MenuTextInset, _gameLocation.Height + Ui.Px(4)));
     }
