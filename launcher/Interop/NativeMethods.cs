@@ -32,6 +32,9 @@ internal static partial class NativeMethods
     [LibraryImport("user32.dll", EntryPoint = "GetClassNameW", StringMarshalling = StringMarshalling.Utf16)]
     private static unsafe partial int GetClassName(nint hwnd, char* className, int maxCount);
 
+    [LibraryImport("user32.dll")]
+    public static partial nint WindowFromDC(nint hdc);
+
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool EnumWindows(EnumWindowsProc callback, nint lParam);
@@ -49,6 +52,85 @@ internal static partial class NativeMethods
 
     [LibraryImport("user32.dll", EntryPoint = "SetClassLongPtrW")]
     private static partial nint SetClassLongPtr(nint hwnd, int index, nint value);
+
+    // Layered windows, which show an image with see-through pixels in place of what they paint
+    private const int GWL_EXSTYLE = -20;
+    private const nint WS_EX_LAYERED = 0x80000;
+    private const uint ULW_ALPHA = 2;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BlendFunction(byte alpha)
+    {
+        private readonly byte _op = 0; // AC_SRC_OVER
+        private readonly byte _flags = 0;
+        private readonly byte _alpha = alpha;
+        private readonly byte _format = 1; // AC_SRC_ALPHA
+    }
+
+    // A SIZE or POINT.
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly record struct Pair(int X, int Y);
+
+    [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    private static partial nint GetWindowLongPtr(nint hwnd, int index);
+
+    [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+    private static partial nint SetWindowLongPtr(nint hwnd, int index, nint value);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool UpdateLayeredWindow(nint hwnd, nint screenDc, nint position, in Pair size, nint sourceDc,
+        in Pair sourcePosition, int key, in BlendFunction blend, uint flags);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool UpdateLayeredWindow(nint hwnd, nint screenDc, nint position, nint size, nint sourceDc,
+        nint sourcePosition, int key, in BlendFunction blend, uint flags);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetLayeredWindowAttributes(nint hwnd, out int key, out byte alpha, out uint flags);
+
+    [LibraryImport("gdi32.dll")]
+    private static partial nint CreateCompatibleDC(nint dc);
+
+    [LibraryImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool DeleteDC(nint dc);
+
+    [LibraryImport("gdi32.dll")]
+    private static partial nint SelectObject(nint dc, nint gdiObject);
+
+    [LibraryImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool DeleteObject(nint gdiObject);
+
+    /// <summary>
+    /// Shows <paramref name="image"/>, with its see-through pixels, as <paramref name="hwnd"/>'s whole content, faded to
+    /// <paramref name="opacity"/>. From then on the window shows nothing it paints.
+    /// </summary>
+    public static void ShowLayered(nint hwnd, Bitmap image, byte opacity)
+    {
+        // A window faded by a single opacity, as tooltips are, takes an image only once made layered afresh.
+        var style = GetWindowLongPtr(hwnd, GWL_EXSTYLE);
+        var faded = GetLayeredWindowAttributes(hwnd, out _, out _, out _);
+        if (faded)
+            SetWindowLongPtr(hwnd, GWL_EXSTYLE, style & ~WS_EX_LAYERED);
+        if (faded || (style & WS_EX_LAYERED) == 0)
+            SetWindowLongPtr(hwnd, GWL_EXSTYLE, style | WS_EX_LAYERED);
+
+        var bitmap = image.GetHbitmap(Color.FromArgb(0));
+        var dc = CreateCompatibleDC(0);
+        var old = SelectObject(dc, bitmap);
+        UpdateLayeredWindow(hwnd, 0, 0, new Pair(image.Width, image.Height), dc, new Pair(0, 0), 0, new BlendFunction(opacity), ULW_ALPHA);
+        SelectObject(dc, old);
+        DeleteDC(dc);
+        DeleteObject(bitmap);
+    }
+
+    /// <summary>Fades a window <see cref="ShowLayered"/> has shown, keeping its image.</summary>
+    public static void FadeLayered(nint hwnd, byte opacity) =>
+        UpdateLayeredWindow(hwnd, 0, 0, 0, 0, 0, 0, new BlendFunction(opacity), ULW_ALPHA);
 
     // Processes and threads
     private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
@@ -78,7 +160,6 @@ internal static partial class NativeMethods
     public const uint DWMWA_BORDER_COLOR = 34;
     public const uint DWMWA_CAPTION_COLOR = 35;
     public const uint DWMWA_TEXT_COLOR = 36;
-    public const int DWMWCP_DONOTROUND = 1;
     public const int DWMWCP_ROUND = 2;
 
     /// <summary>Sets a 32-bit window attribute. Windows 10 lacks the ones above and fails harmlessly.</summary>

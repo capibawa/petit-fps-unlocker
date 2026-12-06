@@ -139,7 +139,8 @@ internal sealed class SettingsForm : ToolWindow
         ]);
         menu.ShowItemToolTips = true;
         menu.Closed += (_, _) => BeginInvoke(menu.Dispose);
-        menu.Show(_gameLocation, new Point(0, _gameLocation.Height + Ui.Px(4)));
+        // With its text in line with the path's.
+        menu.Show(_gameLocation, new Point(-Theme.MenuTextInset, _gameLocation.Height + Ui.Px(4)));
     }
 
     private void BrowseForGame()

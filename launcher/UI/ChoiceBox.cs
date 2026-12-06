@@ -193,7 +193,7 @@ internal sealed class ChoiceBox : Control
         private readonly int _rowHeight;
         private int _hotIndex;
 
-        private static int EdgePadding => Ui.Px(3);
+        private static int EdgePadding => Theme.MenuEdge;
 
         public ChoiceList(IReadOnlyList<string> items, int selectedIndex, Font font, int width)
         {
@@ -203,7 +203,7 @@ internal sealed class ChoiceBox : Control
             _selectedIndex = _hotIndex = selectedIndex;
             Font = font;
             _selectedFont = new Font(Theme.SemiBoldFont.FontFamily, font.Size);
-            _rowHeight = TextRenderer.MeasureText("Ag", font, Size.Empty, TextFormatFlags.NoPadding).Height + Ui.Px(8);
+            _rowHeight = Theme.MenuRowHeight(font);
             Size = new Size(width, _rowHeight * items.Count + 2 * EdgePadding);
             Cursor = Cursors.Hand;
         }
@@ -213,11 +213,13 @@ internal sealed class ChoiceBox : Control
         protected override void OnPaint(PaintEventArgs e)
         {
             e.Graphics.Clear(Theme.Surface);
+            // The drop-down's corners, which this list covers; it sits 1px in.
+            Theme.DrawMenuBorder(e.Graphics, new RectangleF(-1, -1, Width + 2, Height + 2));
             for (var index = 0; index < _items.Count; index++)
             {
                 var row = RowBounds(index);
                 if (index == _hotIndex)
-                    Theme.FillHighlight(e.Graphics, Rectangle.Inflate(row, -Ui.Px(3), 0));
+                    Theme.FillHighlight(e.Graphics, Rectangle.Inflate(row, -EdgePadding, 0));
 
                 // The list sits 1px in, inside its border.
                 var text = row with { X = TextInset - 1, Width = row.Width - TextInset };

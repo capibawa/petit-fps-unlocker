@@ -91,19 +91,18 @@ internal sealed class MainForm : ToolWindow
         var menu = new MenuStrip { Items = { Ui.Menu("Options",
             Ui.MenuItem("Settings…", ShowSettings),
             Ui.MenuItem("About", ShowAbout)) } };
+        // With its text in line with the window's left edge.
+        var contentLeft = layout.Padding.Left + heading.Margin.Left;
+        menu.Padding = menu.Padding with { Left = contentLeft - menu.Items[0].Margin.Left - Theme.BarTextInset };
         Controls.Add(menu);
         MainMenuStrip = menu;
-
-        // Emphasised as the default action, the one clicking the icon does.
-        var show = Ui.MenuItem("Show", RestoreFromTray);
-        show.Font = Theme.SemiBoldFont;
 
         _tray = new NotifyIcon
         {
             Icon = new Icon(Icon, SystemInformation.SmallIconSize),
             Text = Text,
             ContextMenuStrip = Ui.TrayMenu(
-                show,
+                Ui.MenuItem("Show App", RestoreFromTray),
                 _startMenuItem,
                 new ToolStripSeparator(),
                 Ui.MenuItem("Exit", Close)),

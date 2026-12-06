@@ -1,4 +1,5 @@
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Runtime.InteropServices;
 using PetitFpsUnlocker.Interop;
@@ -83,27 +84,76 @@ internal static class Theme
         };
     }
 
-    /// <summary>
-    /// A menu's drop-down without a shadow, fading in and out if <paramref name="animate"/>. Its corners stay square:
-    /// Windows 11 gives rounded pop-ups a shadow that can't be turned off.
-    /// </summary>
+    /// <summary>A menu's drop-down with rounded corners and no shadow, fading in and out if <paramref name="animate"/>.</summary>
     public static void Style(ToolStripDropDown dropDown, bool animate = true)
     {
         dropDown.DropShadowEnabled = false;
-        dropDown.HandleCreated += (_, _) =>
-            SetWindowAttribute(dropDown.Handle, NativeMethods.DWMWA_WINDOW_CORNER_PREFERENCE, NativeMethods.DWMWCP_DONOTROUND);
+        // Menus otherwise take Windows' menu font.
+        dropDown.Font = Control.DefaultFont;
+        var smooth = new SmoothPopup(dropDown, MenuRadius);
+        if (dropDown is ToolStripDropDownMenu menu)
+            menu.Opening += (_, _) => FitToText(menu);
         if (animate)
-            AnimateOpenAndClose(dropDown);
+            AnimateOpenAndClose(dropDown, smooth);
     }
 
+    // As wide as its longest item, with even room either side: menus otherwise keep room for shortcuts and arrows.
+    private static void FitToText(ToolStripDropDownMenu menu)
+    {
+        var widest = menu.Items.OfType<ToolStripMenuItem>()
+            .Max(item => TextRenderer.MeasureText(item.Text, item.Font, Size.Empty, TextFormatFlags.NoPadding).Width);
+        // Rows as tall as a drop-down list's. The menu ignores its padding, so the end rows' margins leave room inside
+        // its border.
+        foreach (var item in menu.Items.OfType<ToolStripMenuItem>())
+        {
+            item.AutoSize = false;
+            item.Height = MenuRowHeight(item.Font);
+        }
+        var room = Math.Max(0, MenuHighlightInset - menu.Padding.Top);
+        menu.Items[0].Margin = menu.Items[0].Margin with { Top = room };
+        menu.Items[^1].Margin = menu.Items[^1].Margin with { Bottom = room };
+        menu.AutoSize = true;
+        var height = menu.GetPreferredSize(Size.Empty).Height;
+        menu.AutoSize = false;
+        menu.Size = new Size(widest + 2 * MenuTextInset, height);
+    }
+
+    /// <summary>A menu bar's item in the app's font, with even room either side of its text.</summary>
+    public static void StyleBarItem(ToolStripMenuItem item)
+    {
+        item.Font = Control.DefaultFont;
+        var height = item.GetPreferredSize(Size.Empty).Height;
+        item.AutoSize = false;
+        item.Size = new Size(
+            TextRenderer.MeasureText(item.Text, item.Font, Size.Empty, TextFormatFlags.NoPadding).Width + 2 * BarTextInset,
+            height);
+    }
+
+    /// <summary>The height of a row in a menu or drop-down list.</summary>
+    public static int MenuRowHeight(Font font) =>
+        TextRenderer.MeasureText("Ag", font, Size.Empty, TextFormatFlags.NoPadding).Height + Ui.Px(8);
+
+    /// <summary>The room around a menu's rows, inside its border.</summary>
+    public static int MenuEdge => Ui.Px(3);
+
+    /// <summary>How far in from a drop-down menu's edge its text starts.</summary>
+    public static int MenuTextInset => Ui.Px(12);
+
+    /// <summary>How far in from a menu bar item's edge its text starts: as far into its highlight as in a drop-down.</summary>
+    public static int BarTextInset => BarHighlightInset + MenuTextInset - MenuHighlightInset;
+
+    // Where a highlight starts, in from a drop-down's edge or a menu bar item's.
+    private static int MenuHighlightInset => 1 + MenuEdge;
+    private static int BarHighlightInset => Ui.Px(3);
+
     // Fades in as it slides 4px away from where it opens, and fades out.
-    private static void AnimateOpenAndClose(ToolStripDropDown dropDown)
+    private static void AnimateOpenAndClose(ToolStripDropDown dropDown, SmoothPopup smooth)
     {
         var home = Point.Empty;
         var slide = 0;
         var enter = new Transition(dropDown, 150, shown =>
         {
-            dropDown.Opacity = shown;
+            smooth.Opacity = shown;
             dropDown.Location = home with { Y = home.Y + (int)Math.Round(slide * (1 - shown)) };
         });
 
@@ -111,7 +161,7 @@ internal static class Theme
         var reason = ToolStripDropDownCloseReason.CloseCalled;
         var exit = new Transition(dropDown, 100, gone =>
         {
-            dropDown.Opacity = 1 - gone;
+            smooth.Opacity = 1 - gone;
             if (gone < 1 || !dropDown.Visible)
                 return;
 
@@ -125,7 +175,7 @@ internal static class Theme
             exit.Jump(false);
             // So it doesn't flash in whole before fading in.
             if (NativeMethods.AnimationsEnabled)
-                dropDown.Opacity = 0;
+                smooth.Opacity = 0;
         };
         dropDown.Opened += (_, _) =>
         {
@@ -157,7 +207,7 @@ internal static class Theme
             cursor.X >= bounds.Left - Ui.Px(4) && cursor.X <= bounds.Right + Ui.Px(4);
     }
 
-    /// <summary>Draws <paramref name="tips"/> in the theme's colours and font, without a shadow.</summary>
+    /// <summary>Draws <paramref name="tips"/> in the theme's colours and font, rounded and without a shadow.</summary>
     public static void Style(ToolTip tips)
     {
         const TextFormatFlags flags = TextFormatFlags.NoPrefix | TextFormatFlags.WordBreak;
@@ -165,6 +215,8 @@ internal static class Theme
         var maxWidth = Ui.Px(320);
 
         tips.OwnerDraw = true;
+        // Windows' own fade would replace SmoothPopup's image.
+        tips.UseFading = tips.UseAnimation = false;
         tips.Popup += (_, e) =>
         {
             NativeMethods.RemoveDropShadow("tooltips_class32");
@@ -174,13 +226,20 @@ internal static class Theme
         };
         tips.Draw += (_, e) =>
         {
-            using (var fill = new SolidBrush(Surface))
-                e.Graphics.FillRectangle(fill, e.Bounds);
-            using (var pen = new Pen(Border))
-                e.Graphics.DrawRectangle(pen, e.Bounds.X, e.Bounds.Y, e.Bounds.Width - 1, e.Bounds.Height - 1);
+            using var content = new Bitmap(e.Bounds.Width, e.Bounds.Height, PixelFormat.Format32bppRgb);
+            using (var graphics = Graphics.FromImage(content))
+            {
+                graphics.Clear(Surface);
+                DrawPopupBorder(graphics, new RectangleF(0, 0, content.Width, content.Height), TipRadius);
+                var text = Rectangle.Inflate(new Rectangle(Point.Empty, content.Size), -padding.Width - 1, -padding.Height - 1);
+                // Given its background, which ClearType blends with.
+                TextRenderer.DrawText(graphics, e.ToolTipText, Control.DefaultFont, text, Text, Surface, flags);
+            }
 
-            var text = Rectangle.Inflate(e.Bounds, -padding.Width - 1, -padding.Height - 1);
-            TextRenderer.DrawText(e.Graphics, e.ToolTipText, Control.DefaultFont, text, Text, flags);
+            var hdc = e.Graphics.GetHdc();
+            var tip = NativeMethods.WindowFromDC(hdc);
+            e.Graphics.ReleaseHdc(hdc);
+            SmoothPopup.Show(tip, content, TipRadius);
         };
     }
 
@@ -251,6 +310,16 @@ internal static class Theme
         graphics.SmoothingMode = SmoothingMode.Default;
     }
 
+    /// <summary>The rounded border of a menu's drop-down filling <paramref name="bounds"/>.</summary>
+    public static void DrawMenuBorder(Graphics graphics, RectangleF bounds) => DrawPopupBorder(graphics, bounds, MenuRadius);
+
+    // Along the inside of a pop-up's rounded clip.
+    private static void DrawPopupBorder(Graphics graphics, RectangleF bounds, float radius) => DrawRoundedBox(graphics,
+        new RectangleF(bounds.X + 0.5f, bounds.Y + 0.5f, bounds.Width - 1.5f, bounds.Height - 1.5f), Color.Transparent, Border, radius);
+
+    private static float MenuRadius => Ui.Px(Radius);
+    private static float TipRadius => Ui.Px(SmallRadius);
+
     /// <summary>A 2px rounded line, for chevrons and check marks.</summary>
     public static void DrawStroke(Graphics graphics, Color color, params PointF[] points)
     {
@@ -307,13 +376,51 @@ internal static class Theme
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
         {
             e.TextColor = e.Item.Enabled ? Text : Muted;
-            base.OnRenderItemText(e);
+
+            // Centred in the row like a drop-down list's: the menu's own layout sets text high.
+            var flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter |
+                (e.TextFormat & TextFormatFlags.HidePrefix);
+            var left = e.ToolStrip is ToolStripDropDownMenu ? MenuTextInset - e.Item.Bounds.X : BarTextInset;
+            var row = new Rectangle(left, 0, e.Item.Width, e.Item.Height);
+            TextRenderer.DrawText(e.Graphics, e.Text, e.TextFont, row, e.TextColor, flags);
+        }
+
+        protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+        {
+            if (e.ToolStrip is ToolStripDropDown dropDown)
+                DrawMenuBorder(e.Graphics, new RectangleF(0, 0, dropDown.Width, dropDown.Height));
+            else
+                base.OnRenderToolStripBorder(e);
+        }
+
+        protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
+        {
+            if (e.ToolStrip is not ToolStripDropDownMenu)
+            {
+                base.OnRenderSeparator(e);
+                return;
+            }
+
+            using var pen = new Pen(Border);
+            var y = e.Item.Height / 2;
+            e.Graphics.DrawLine(pen, MenuTextInset - e.Item.Bounds.X, y, e.ToolStrip.Width - MenuTextInset - e.Item.Bounds.X, y);
         }
 
         protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
         {
-            if (e.Item.Selected || e.Item.Pressed)
-                FillHighlight(e.Graphics, new RectangleF(Ui.Px(2), 1, e.Item.Width - Ui.Px(4), e.Item.Height - 2));
+            if (!e.Item.Selected && !e.Item.Pressed)
+                return;
+
+            // In a drop-down, across the menu, which can be narrower than its items.
+            if (e.ToolStrip is ToolStripDropDownMenu)
+            {
+                FillHighlight(e.Graphics, new RectangleF(MenuHighlightInset - e.Item.Bounds.X, 0,
+                    e.ToolStrip.Width - 2 * MenuHighlightInset, e.Item.Height));
+            }
+            else
+            {
+                FillHighlight(e.Graphics, new RectangleF(BarHighlightInset, 1, e.Item.Width - 2 * BarHighlightInset, e.Item.Height - 2));
+            }
         }
     }
 

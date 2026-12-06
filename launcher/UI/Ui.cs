@@ -173,6 +173,7 @@ internal static class Ui
     public static ToolStripMenuItem Menu(string text, params ToolStripItem[] items)
     {
         var menu = new ToolStripMenuItem(text);
+        Theme.StyleBarItem(menu);
         ((ToolStripDropDownMenu)menu.DropDown).ShowImageMargin = false;
         Theme.Style(menu.DropDown);
         menu.DropDownItems.AddRange(items);
