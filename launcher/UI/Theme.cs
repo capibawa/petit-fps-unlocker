@@ -366,10 +366,11 @@ internal static class Theme
     private static float MenuRadius => Ui.Px(Radius);
     private static float TipRadius => Ui.Px(SmallRadius);
 
-    /// <summary>A 2px rounded line, for chevrons and check marks.</summary>
+    /// <summary>A rounded line, for chevrons and check marks.</summary>
     public static void DrawStroke(Graphics graphics, Color color, params PointF[] points)
     {
-        using var pen = new Pen(color, Ui.Px(2)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+        // 1.67px at 96 DPI, but never under 2px, which would blur.
+        using var pen = new Pen(color, Math.Max(2, Ui.Px(10) / 6f)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
 
         graphics.SmoothingMode = SmoothingMode.AntiAlias;
         graphics.DrawLines(pen, points);
