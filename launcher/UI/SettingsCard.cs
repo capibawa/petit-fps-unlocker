@@ -3,8 +3,12 @@ namespace PetitFpsUnlocker.UI;
 /// <summary>A rounded card of setting rows: a title and description on the left, its control on the right.</summary>
 internal sealed class SettingsCard : TableLayoutPanel
 {
-    public SettingsCard()
+    private readonly Font? _titleFont;
+
+    /// <param name="titleFont">The font of each row's title, when not the window's.</param>
+    public SettingsCard(Font? titleFont = null)
     {
+        _titleFont = titleFont;
         ColumnCount = 2;
         ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -30,7 +34,7 @@ internal sealed class SettingsCard : TableLayoutPanel
             AutoSize = true,
             Anchor = AnchorStyles.Left,
             Margin = new Padding(0, Ui.Px(11), Ui.Px(20), Ui.Px(11)),
-            Controls = { new FlushLabel { Text = title, Margin = Padding.Empty } },
+            Controls = { new FlushLabel { Text = title, Font = _titleFont, Margin = Padding.Empty } },
         };
         if (description is not null)
             text.Controls.Add(description);

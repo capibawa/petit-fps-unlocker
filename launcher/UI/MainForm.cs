@@ -83,7 +83,7 @@ internal sealed class MainForm : ToolWindow
 
         var menu = new MenuStrip { Items = { Ui.Menu("Options",
             Ui.MenuItem("Settings…", ShowSettings),
-            Ui.MenuItem("About", () => AboutDialog.Show(this))) } };
+            Ui.MenuItem("About", ShowAbout)) } };
         Controls.Add(menu);
         MainMenuStrip = menu;
 
@@ -255,6 +255,12 @@ internal sealed class MainForm : ToolWindow
     private void ShowSettings()
     {
         using var dialog = new SettingsForm(_settings);
+        dialog.ShowDialog(this);
+    }
+
+    private void ShowAbout()
+    {
+        using var dialog = new AboutDialog(Icon!);
         dialog.ShowDialog(this);
     }
 
