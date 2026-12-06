@@ -43,6 +43,7 @@ internal sealed class AppSettings
     public bool AutoStart { get; set; }
     public bool AutoClose { get; set; }
     public bool StartMinimized { get; set; }
+    public ColorTheme Theme { get; set; }
 
     // Game launch options (only used when the unlocker starts the game)
     public ProcessPriorityClass Priority { get; set; } = ProcessPriorityClass.Normal;
@@ -68,6 +69,8 @@ internal sealed class AppSettings
             Priority = ProcessPriorityClass.Normal;
         if (!Enum.IsDefined(DisplayMode))
             DisplayMode = DisplayMode.GameDefault;
+        if (!Enum.IsDefined(Theme))
+            Theme = ColorTheme.Cream;
     }
 }
 
@@ -78,4 +81,13 @@ internal enum DisplayMode
     BorderlessWindow,
     FullscreenBorderless,
     FullscreenExclusive,
+}
+
+internal enum ColorTheme
+{
+    Cream,
+    Lavender,
+    Peach,
+    Mint,
+    Strawberry,
 }

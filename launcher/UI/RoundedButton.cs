@@ -2,17 +2,13 @@ using System.ComponentModel;
 
 namespace PetitFpsUnlocker.UI;
 
-/// <summary>A button drawn as a rounded rectangle, or a pill, in the colours <see cref="Theme"/> gives it.</summary>
+/// <summary>A button drawn as a rounded rectangle, or a pill: outlined, or filled for a window's main action.</summary>
 internal sealed class RoundedButton : Button
 {
-    private Color _fill;
-    private Color _hoverFill;
-    private Color _pressed;
-    // At rest and hovered; none to match the fill.
-    private (Color Normal, Color Hover)? _border;
     private readonly Transition _hover;
     private readonly Transition _press;
     private bool _pill;
+    private bool _primary;
 
     public RoundedButton()
     {
@@ -38,12 +34,16 @@ internal sealed class RoundedButton : Button
         }
     }
 
-    /// <summary>Its fill at rest, hovered and pressed, and its text. The border matches the fill unless given.</summary>
-    public void SetColors(Color fill, Color hover, Color pressed, Color text, (Color Normal, Color Hover)? border = null)
+    /// <summary>Filled in the primary colour instead of outlined.</summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public bool Primary
     {
-        (_fill, _hoverFill, _pressed, _border) = (fill, hover, pressed, border);
-        ForeColor = text;
-        Invalidate();
+        get => _primary;
+        set
+        {
+            _primary = value;
+            Invalidate();
+        }
     }
 
     /// <summary>
@@ -56,8 +56,10 @@ internal sealed class RoundedButton : Button
     protected override void OnPaint(PaintEventArgs e)
     {
         // Disabled, it's outlined and faded like any other control.
-        var fill = Enabled ? StateColor(_fill, _hoverFill, _pressed) : Theme.DisabledSurface;
-        var border = !Enabled ? Theme.Border : _border is { } outline ? _hover.Between(outline.Normal, outline.Hover) : fill;
+        var fill = !Enabled ? Theme.DisabledSurface
+            : Primary ? StateColor(Theme.Primary, Theme.PrimaryHover, Theme.PrimaryPressed)
+            : StateColor(Theme.Surface, Theme.SurfaceHover, Theme.SurfacePressed);
+        var border = !Enabled ? Theme.Border : Primary ? fill : _hover.Between(Theme.Border, Theme.BorderHover);
         var radius = Pill ? Height / 2f : Ui.Px(Theme.Radius);
         Theme.PaintRoundedBox(e.Graphics, this, fill, border, radius);
 
@@ -70,7 +72,7 @@ internal sealed class RoundedButton : Button
         var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine;
         if (!ShowKeyboardCues)
             flags |= TextFormatFlags.HidePrefix;
-        var text = !Enabled ? Theme.Muted : row?.TextColor(this) ?? ForeColor;
+        var text = !Enabled ? Theme.Muted : row?.TextColor(this) ?? (Primary ? Theme.AccentText : Theme.Text);
         TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, text, flags);
     }
 

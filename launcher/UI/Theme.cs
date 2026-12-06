@@ -3,41 +3,37 @@ using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Runtime.InteropServices;
 using PetitFpsUnlocker.Interop;
+using PetitFpsUnlocker.Settings;
 
 namespace PetitFpsUnlocker.UI;
 
-/// <summary>A soft pastel theme: cream windows, pastel blue accents, rounded corners and the bundled Nunito font.</summary>
+/// <summary>A soft pastel theme in one of several palettes, with rounded corners and the bundled Nunito font.</summary>
 internal static class Theme
 {
-    public static readonly Color Background = ColorTranslator.FromHtml("#FFFCF7");
-    public static readonly Color Surface = ColorTranslator.FromHtml("#FFFFFF");
-    // Faded towards the background, so a disabled control can't pass for a hovered one.
-    public static readonly Color DisabledSurface = ColorTranslator.FromHtml("#FBF9F5");
-    public static readonly Color Border = ColorTranslator.FromHtml("#ECE3D6");
-    public static readonly Color BorderHover = ColorTranslator.FromHtml("#D4CCC1");
-    // An off switch's track, hovered.
-    public static readonly Color TrackHover = ColorTranslator.FromHtml("#E0D8CB");
-    // Warm, leaving blue to mean selected or primary.
-    public static readonly Color SurfaceHover = ColorTranslator.FromHtml("#F6F2ED");
-    public static readonly Color SurfacePressed = ColorTranslator.FromHtml("#EEE5D9");
+    /// <summary>The colours in use, which <see cref="SetPalette"/> changes.</summary>
+    public static Palette Palette { get; private set; } = Palette.Cream;
 
-    public static readonly Color Text = ColorTranslator.FromHtml("#4A3F35");
-    public static readonly Color Muted = ColorTranslator.FromHtml("#7A6957");
-
-    public static readonly Color Accent = ColorTranslator.FromHtml("#A9CDF2");
-    public static readonly Color AccentHover = ColorTranslator.FromHtml("#BBD8F5");
-    public static readonly Color AccentPressed = ColorTranslator.FromHtml("#96C0EC");
-    // A deeper blue for a window's main action, so it doesn't look like a selected preset.
-    public static readonly Color Primary = ColorTranslator.FromHtml("#8DBBEA");
-    public static readonly Color PrimaryHover = ColorTranslator.FromHtml("#9DC5EE");
-    public static readonly Color PrimaryPressed = ColorTranslator.FromHtml("#7DB0E4");
-    public static readonly Color AccentStrong = ColorTranslator.FromHtml("#5B93CC");
-    public static readonly Color AccentText = ColorTranslator.FromHtml("#24405F");
-
-    // Status dots.
-    public static readonly Color Success = ColorTranslator.FromHtml("#5FBF85");
-    public static readonly Color Error = ColorTranslator.FromHtml("#E9808B");
-    public static readonly Color Idle = ColorTranslator.FromHtml("#C9B8A3");
+    public static Color Background => Palette.Background;
+    public static Color DisabledSurface => Palette.DisabledSurface;
+    public static Color Border => Palette.Border;
+    public static Color BorderHover => Palette.BorderHover;
+    public static Color TrackHover => Palette.TrackHover;
+    public static Color SurfaceHover => Palette.SurfaceHover;
+    public static Color SurfacePressed => Palette.SurfacePressed;
+    public static Color Text => Palette.Text;
+    public static Color Muted => Palette.Muted;
+    public static Color Accent => Palette.Accent;
+    public static Color AccentHover => Palette.AccentHover;
+    public static Color AccentPressed => Palette.AccentPressed;
+    public static Color Primary => Palette.Primary;
+    public static Color PrimaryHover => Palette.PrimaryHover;
+    public static Color PrimaryPressed => Palette.PrimaryPressed;
+    public static Color AccentStrong => Palette.AccentStrong;
+    public static Color AccentText => Palette.AccentText;
+    public static Color Idle => Palette.Idle;
+    public static Color Surface => Palette.Surface;
+    public static Color Success => Palette.Success;
+    public static Color Error => Palette.Error;
 
     // Corner radii at 96 DPI.
     public const int Radius = 10;
@@ -70,7 +66,7 @@ internal static class Theme
         ToolStripManager.Renderer = new MenuRenderer();
     }
 
-    /// <summary>Cream background and title bar, and rounded corners on Windows 11.</summary>
+    /// <summary>The background colour on the window and its title bar, and rounded corners on Windows 11.</summary>
     public static void StyleWindow(Form form)
     {
         form.BackColor = Background;
@@ -78,11 +74,47 @@ internal static class Theme
         form.HandleCreated += (_, _) =>
         {
             SetWindowAttribute(form.Handle, NativeMethods.DWMWA_WINDOW_CORNER_PREFERENCE, NativeMethods.DWMWCP_ROUND);
-            SetWindowAttribute(form.Handle, NativeMethods.DWMWA_CAPTION_COLOR, ColorTranslator.ToWin32(Background));
-            SetWindowAttribute(form.Handle, NativeMethods.DWMWA_TEXT_COLOR, ColorTranslator.ToWin32(Text));
-            SetWindowAttribute(form.Handle, NativeMethods.DWMWA_BORDER_COLOR, ColorTranslator.ToWin32(Border));
+            StyleTitleBar(form);
         };
     }
+
+    private static void StyleTitleBar(Form form)
+    {
+        SetWindowAttribute(form.Handle, NativeMethods.DWMWA_CAPTION_COLOR, ColorTranslator.ToWin32(Background));
+        SetWindowAttribute(form.Handle, NativeMethods.DWMWA_TEXT_COLOR, ColorTranslator.ToWin32(Text));
+        SetWindowAttribute(form.Handle, NativeMethods.DWMWA_BORDER_COLOR, ColorTranslator.ToWin32(Border));
+    }
+
+    /// <summary>Switches to <paramref name="theme"/>'s palette, re-colouring the open windows.</summary>
+    public static void SetPalette(ColorTheme theme)
+    {
+        var old = Palette;
+        Palette = Palette.For(theme);
+        if (Palette == old)
+            return;
+
+        // Colours given to controls once are swapped for the new palette's; everything else reads it as it paints.
+        var swaps = old.All.Zip(Palette.All).ToDictionary(pair => pair.First.ToArgb(), pair => pair.Second);
+        Color Swap(Color color) => swaps.GetValueOrDefault(color.ToArgb(), color);
+        foreach (var form in Application.OpenForms.Cast<Form>().ToList())
+        {
+            // Read first, as a control that inherits its parent's colours changes along with it.
+            var controls = Descendants(form).Prepend(form).Select(control => (control, control.BackColor, control.ForeColor)).ToList();
+            foreach (var (control, back, fore) in controls)
+            {
+                if (Swap(back) != back)
+                    control.BackColor = Swap(back);
+                if (Swap(fore) != fore)
+                    control.ForeColor = Swap(fore);
+            }
+            if (form.IsHandleCreated)
+                StyleTitleBar(form);
+            form.Invalidate(invalidateChildren: true);
+        }
+    }
+
+    private static IEnumerable<Control> Descendants(Control parent) =>
+        parent.Controls.Cast<Control>().SelectMany(child => Descendants(child).Prepend(child));
 
     /// <summary>A menu's drop-down with rounded corners and no shadow, fading in and out if <paramref name="animate"/>.</summary>
     public static void Style(ToolStripDropDown dropDown, bool animate = true)
@@ -235,8 +267,8 @@ internal static class Theme
     public static void Style(ToolTip tips)
     {
         // Sentences wrap; a path stays on one line, as it would break mid-name.
-        static TextFormatFlags Flags(string text) =>
-            TextFormatFlags.NoPrefix | (Path.IsPathFullyQualified(text) ? TextFormatFlags.SingleLine : TextFormatFlags.WordBreak);
+        static TextFormatFlags Flags(string? text) =>
+            TextFormatFlags.NoPrefix | (Path.IsPathFullyQualified(text ?? "") ? TextFormatFlags.SingleLine : TextFormatFlags.WordBreak);
         var padding = new Size(Ui.Px(8), Ui.Px(5));
         var maxWidth = Ui.Px(320);
 
@@ -272,23 +304,12 @@ internal static class Theme
     /// <summary>A filled button for the main action of a window.</summary>
     public static RoundedButton AsPrimary(this RoundedButton button)
     {
-        button.SetColors(fill: Primary, hover: PrimaryHover, pressed: PrimaryPressed, text: AccentText);
+        button.Primary = true;
         return Sized(button);
     }
 
     /// <summary>An outlined button for every other action, the same size as <see cref="AsPrimary"/>.</summary>
-    public static RoundedButton AsSecondary(this RoundedButton button)
-    {
-        Outlined(button);
-        return Sized(button);
-    }
-
-    /// <summary>An outlined chip; its <see cref="ChipRow"/> draws the selection over it.</summary>
-    public static RoundedButton AsChip(this RoundedButton chip)
-    {
-        Outlined(chip);
-        return chip;
-    }
+    public static RoundedButton AsSecondary(this RoundedButton button) => Sized(button);
 
     public static GraphicsPath RoundedRectangle(RectangleF bounds, float radius)
     {
@@ -362,9 +383,6 @@ internal static class Theme
         button.MinimumSize = new Size(Ui.Px(84), Ui.ControlHeight);
         return button;
     }
-
-    private static void Outlined(RoundedButton button) => button.SetColors(
-        fill: Surface, hover: SurfaceHover, pressed: SurfacePressed, text: Text, border: (Border, BorderHover));
 
     private static void LoadNunito()
     {

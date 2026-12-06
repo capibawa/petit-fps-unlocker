@@ -167,7 +167,7 @@ internal static class Ui
             Margin = new Padding(0, 0, Px(6), 0),
         };
         chip.Click += (_, _) => onClick();
-        return chip.AsChip();
+        return chip;
     }
 
     public static ToolStripMenuItem MenuItem(string text, Action onClick) => new(text, null, (_, _) => onClick());

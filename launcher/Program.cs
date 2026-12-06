@@ -32,6 +32,7 @@ internal static class Program
         Theme.Apply();
 
         var settings = SettingsStore.Load();
+        Theme.SetPalette(settings.Theme);
         using var form = new MainForm(settings);
         ThreadPool.RegisterWaitForSingleObject(showRequest, (_, _) => form.RestoreFromTray(), null, Timeout.Infinite, executeOnlyOnce: false);
 

@@ -25,6 +25,15 @@ internal sealed class SettingsForm : ToolWindow
         [DisplayMode.FullscreenExclusive] = "Fullscreen (exclusive)",
     };
 
+    private static readonly Dictionary<ColorTheme, string> ThemeLabels = new()
+    {
+        [ColorTheme.Cream] = "Cream",
+        [ColorTheme.Lavender] = "Lavender",
+        [ColorTheme.Peach] = "Peach",
+        [ColorTheme.Mint] = "Mint",
+        [ColorTheme.Strawberry] = "Strawberry",
+    };
+
     private readonly AppSettings _settings;
     private readonly Label _gameLocation = Ui.Description("");
 
@@ -75,6 +84,7 @@ internal sealed class SettingsForm : ToolWindow
                 Ui.Toggle(_settings.PowerSave, value => _settings.PowerSave = value))],
         [Ui.Heading("Unlocker")],
         [new SettingsCard()
+            .Add("Theme", Ui.Choice(_settings.Theme, ThemeLabels, theme => Theme.SetPalette(_settings.Theme = theme)))
             .Add("Start minimized", "Opens in the tray instead of a window",
                 Ui.Toggle(_settings.StartMinimized, value => _settings.StartMinimized = value))
             .Add("Close with the game", "Exits when a game it started closes",
