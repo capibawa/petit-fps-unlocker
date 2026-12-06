@@ -63,6 +63,27 @@ internal static class Ui
         return label;
     }
 
+    /// <summary>
+    /// <paramref name="path"/>, shortened to fit <paramref name="maxWidth"/> by replacing its middle with an ellipsis,
+    /// keeping as much of the end as fits. The folders after the root give way first, then the root itself.
+    /// </summary>
+    public static string CompactPath(string path, Font font, int maxWidth)
+    {
+        var root = Path.GetPathRoot(path) ?? "";
+        var parts = path[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);
+        string Tail(int skip) => string.Join(Path.DirectorySeparatorChar, parts[skip..]);
+
+        string[] candidates =
+        [
+            path,
+            .. Enumerable.Range(1, Math.Max(0, parts.Length - 1)).Select(skip => Path.Join(root, "…", Tail(skip))),
+            .. Enumerable.Range(0, parts.Length).Select(skip => Path.Join("…", Tail(skip))),
+        ];
+        return candidates.FirstOrDefault(text =>
+            TextRenderer.MeasureText(text, font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width <= maxWidth)
+            ?? candidates[^1];
+    }
+
     /// <summary>A section heading above a <see cref="SettingsCard"/>.</summary>
     public static Label Heading(string text) => new FlushLabel
     {

@@ -83,7 +83,6 @@ internal sealed class MainForm : ToolWindow
 
         var menu = new MenuStrip { Items = { Ui.Menu("Options",
             Ui.MenuItem("Settings…", ShowSettings),
-            Ui.MenuItem("Game location…", () => ChooseGameLocation()),
             Ui.MenuItem("About", () => AboutDialog.Show(this))) } };
         Controls.Add(menu);
         MainMenuStrip = menu;
@@ -231,7 +230,7 @@ internal sealed class MainForm : ToolWindow
 
     private void StartGame()
     {
-        if (!GameLocator.IsGameExecutable(_settings.GamePath) && !ChooseGameLocation())
+        if (!GameLocator.IsGameExecutable(_settings.GamePath) && !LocateGame())
             return;
 
         if (GameLocator.IsGameRunning())
@@ -259,13 +258,13 @@ internal sealed class MainForm : ToolWindow
         dialog.ShowDialog(this);
     }
 
-    private bool ChooseGameLocation()
+    // The first install found, or else one the user picks.
+    private bool LocateGame()
     {
-        using var dialog = new GameLocationDialog(_settings.GamePath);
-        if (dialog.ShowDialog(this) != DialogResult.OK)
+        if ((GameLocator.FindInstallations().FirstOrDefault() ?? GameFilePicker.Pick(this)) is not { } path)
             return false;
 
-        _settings.GamePath = dialog.SelectedPath;
+        _settings.GamePath = path;
         SaveSettings(_settings);
         return true;
     }
