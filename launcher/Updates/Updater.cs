@@ -10,7 +10,8 @@ internal static class Updater
     private static string? ExePath => Environment.ProcessPath;
 
     /// <summary>Only a single-file build can; a development build would lose the dll beside its exe.</summary>
-    public static bool CanReplaceSelf => ExePath is not null && string.IsNullOrEmpty(typeof(Updater).Assembly.Location);
+    public static bool CanReplaceSelf =>
+        ExePath is not null && !File.Exists(Path.Combine(AppContext.BaseDirectory, typeof(Updater).Assembly.GetName().Name + ".dll"));
 
     /// <summary>Downloads <paramref name="release"/>'s exe over this one and starts it. The caller then exits.</summary>
     /// <exception cref="HttpRequestException">The download failed.</exception>
