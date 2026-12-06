@@ -1,6 +1,7 @@
 using PetitFpsUnlocker.Game;
 using PetitFpsUnlocker.Settings;
 using PetitFpsUnlocker.UI;
+using PetitFpsUnlocker.Updates;
 
 namespace PetitFpsUnlocker;
 
@@ -11,7 +12,7 @@ internal static class Program
     private const string ShowEventName = "PetitFpsUnlocker.Show";
 
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         if (File.Exists(Path.Combine(AppContext.BaseDirectory, GameLocator.ExecutableName)))
         {
@@ -19,6 +20,8 @@ internal static class Program
                 Application.ProductName, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
+
+        Updater.FinishUpdate(args);
 
         using var instance = new Mutex(initiallyOwned: true, InstanceMutexName, out var isFirstInstance);
         using var showRequest = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);

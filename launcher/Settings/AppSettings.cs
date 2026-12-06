@@ -53,6 +53,7 @@ internal sealed class AppSettings
     public bool AutoClose { get; set; }
     public bool StartMinimized { get; set; }
     public ColorTheme Theme { get; set; }
+    public bool CheckForUpdates { get; set; } = true;
 
     // Game launch options (only used when the unlocker starts the game)
     public ProcessPriorityClass Priority { get; set; } = ProcessPriorityClass.Normal;

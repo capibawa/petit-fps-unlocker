@@ -1,6 +1,9 @@
 using System.ComponentModel;
+using System.Net;
+using System.Text.Json;
 using PetitFpsUnlocker.Game;
 using PetitFpsUnlocker.Settings;
+using PetitFpsUnlocker.Updates;
 
 namespace PetitFpsUnlocker.UI;
 
@@ -24,6 +27,8 @@ internal sealed class MainForm : ToolWindow
 
     private bool _launchedGame;
     private SessionState? _shownState;
+    // Found while the window was in the tray, and offered when it comes back.
+    private Release? _pendingUpdate;
 
     public MainForm(AppSettings settings) : base(Application.ProductName!, isDialog: false)
     {
@@ -90,6 +95,7 @@ internal sealed class MainForm : ToolWindow
 
         var menu = new MenuStrip { Items = { Ui.Menu("Options",
             Ui.MenuItem("Settings…", ShowSettings),
+            Ui.MenuItem("Check for updates", () => _ = CheckForUpdatesAsync(manual: true)),
             Ui.MenuItem("About", ShowAbout)) } };
         // With its text in line with the window's left edge.
         var contentLeft = layout.Padding.Left + heading.Margin.Left;
@@ -107,6 +113,7 @@ internal sealed class MainForm : ToolWindow
                 new ToolStripSeparator(),
                 Ui.MenuItem("Exit", Close)),
         };
+        _tray.BalloonTipClicked += (_, _) => RestoreFromTray();
         _tray.MouseClick += (_, e) =>
         {
             if (e.Button == MouseButtons.Left)
@@ -132,6 +139,12 @@ internal sealed class MainForm : ToolWindow
         WindowState = FormWindowState.Normal;
         ShowInTaskbar = true;
         Activate();
+
+        if (_pendingUpdate is { } update)
+        {
+            _pendingUpdate = null;
+            BeginInvoke(() => OfferUpdate(update));
+        }
     }
 
     protected override void OnLoad(EventArgs e)
@@ -144,6 +157,9 @@ internal sealed class MainForm : ToolWindow
             StartGame();
         else if (_settings.StartMinimized)
             BeginInvoke(MinimizeToTray);
+
+        if (_settings.CheckForUpdates)
+            _ = CheckForUpdatesAsync(manual: false);
     }
 
     // Otherwise activating the window would focus its first control, the number.
@@ -268,6 +284,51 @@ internal sealed class MainForm : ToolWindow
     {
         using var dialog = new SettingsForm(_settings);
         dialog.ShowDialog(this);
+    }
+
+    // Unless asked for, says nothing when there is no update or the check fails.
+    private async Task CheckForUpdatesAsync(bool manual)
+    {
+        Release? release;
+        try
+        {
+            release = await UpdateChecker.FindNewerAsync(_shutdown.Token);
+        }
+        catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            if (manual)
+                MessageDialog.Inform(this, "Couldn't check for updates", e is HttpRequestException { StatusCode: HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests }
+                    ? "GitHub is limiting requests. Try again later."
+                    : "GitHub couldn't be reached. Check your connection and try again.");
+            return;
+        }
+
+        if (release is null)
+        {
+            if (manual)
+                MessageDialog.Inform(this, "You're up to date", $"You have {UpdateChecker.CurrentVersion.ToString(3)}, the newest version.");
+            return;
+        }
+
+        // A dialog would steal the game's focus.
+        if (!Visible)
+        {
+            _pendingUpdate = release;
+            _tray.ShowBalloonTip(5000, $"Version {release.Version.ToString(3)} is available", "Click to see what's new and update.", ToolTipIcon.Info);
+            return;
+        }
+        OfferUpdate(release);
+    }
+
+    private void OfferUpdate(Release release)
+    {
+        using var dialog = new UpdateDialog(release);
+        if (dialog.ShowDialog(this) == DialogResult.OK)
+            Close();
     }
 
     private void ShowAbout()

@@ -88,7 +88,9 @@ internal sealed class SettingsForm : ToolWindow
             .Add("Start minimized", "Opens in the tray instead of a window",
                 Ui.Toggle(_settings.StartMinimized, value => _settings.StartMinimized = value))
             .Add("Close with the game", "Exits when a game it started closes",
-                Ui.Toggle(_settings.AutoClose, value => _settings.AutoClose = value))]);
+                Ui.Toggle(_settings.AutoClose, value => _settings.AutoClose = value))
+            .Add("Check for updates", "Looks for a new version on GitHub at startup",
+                Ui.Toggle(_settings.CheckForUpdates, value => _settings.CheckForUpdates = value))]);
 
     private TableLayoutPanel LaunchPage()
     {
