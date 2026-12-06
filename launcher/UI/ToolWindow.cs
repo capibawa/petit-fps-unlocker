@@ -30,6 +30,23 @@ internal abstract class ToolWindow : Form
         }
     }
 
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        ClearFocusOnClick(this);
+    }
+
+    // Clicks on empty space or labels take focus off a field, which commits it.
+    private void ClearFocusOnClick(Control parent)
+    {
+        parent.MouseDown += (_, _) => ActiveControl = null;
+        foreach (Control control in parent.Controls)
+        {
+            if (control is Label or (Panel and not RoundedField))
+                ClearFocusOnClick(control);
+        }
+    }
+
     /// <summary>Saves <paramref name="settings"/>, telling the user if that fails.</summary>
     protected void SaveSettings(AppSettings settings)
     {

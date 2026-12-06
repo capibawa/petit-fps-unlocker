@@ -114,18 +114,6 @@ internal sealed class MainForm : ToolWindow
         };
 
         UpdateFpsControls();
-        ClearFocusOnClick(this);
-    }
-
-    // Clicks on empty space or labels take focus off the number, which commits it.
-    private void ClearFocusOnClick(Control parent)
-    {
-        parent.MouseDown += (_, _) => ActiveControl = null;
-        foreach (Control control in parent.Controls)
-        {
-            if (control is Label or Panel)
-                ClearFocusOnClick(control);
-        }
     }
 
     public void RestoreFromTray()
