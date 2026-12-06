@@ -8,7 +8,7 @@
 // Each field has one writer: the stub owns `status`, the launcher owns everything else.
 namespace shared_state
 {
-	inline constexpr auto name = "Global\\PetitFpsUnlocker.SharedState.v1";
+	inline constexpr auto name = "Global\\PetitFpsUnlocker.SharedState.v2";
 
 	enum class status : int32_t
 	{
@@ -24,12 +24,11 @@ namespace shared_state
 	{
 		inline constexpr int32_t min = 10;
 		inline constexpr int32_t max = 1000;
-		inline constexpr int32_t background = 10; // with power saving, while the game is not the active window
 	}
 
 	namespace flags
 	{
-		inline constexpr int32_t power_save = 1 << 0;
+		inline constexpr int32_t limit_background_fps = 1 << 0;
 		inline constexpr int32_t disable_vsync = 1 << 1;
 	}
 
@@ -38,7 +37,8 @@ namespace shared_state
 		std::atomic<status> status;
 		std::atomic<int32_t> target_fps; // <= 0 means unlimited
 		std::atomic<int32_t> flags;
+		std::atomic<int32_t> background_fps; // with limit_background_fps
 	};
 
-	static_assert(sizeof(layout) == 12, "layout must match SharedState.cs");
+	static_assert(sizeof(layout) == 16, "layout must match SharedState.cs");
 }

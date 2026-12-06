@@ -20,7 +20,7 @@ The status line at the bottom tells you what's happening: waiting for the game, 
 ## Tips
 
 - **Going above your monitor's refresh rate?** Turn on **Disable VSync** in Settings. (**Unlimited** does this for you.)
-- **Want to save power?** Turn on **Power saving** in Settings to drop to 10 FPS when the game is in the background.
+- **Want to save power?** Turn on **Limit FPS in background** in Settings to lower the frame rate (10 FPS by default) while another window is active.
 - Options under **Settings → Launch options** (resolution, monitor, and so on) only apply when you start the game from the unlocker.
 
 ## Uninstalling
@@ -49,7 +49,7 @@ This builds everything into `dist\PetitFpsUnlocker.exe`. If the build fails beca
 
 The project has two parts:
 
-- **`launcher/`** (C#, WinForms) is the app you see. It finds and starts the game, then installs the stub. The stub is installed as a `WH_GETMESSAGE` hook on the game's UI thread, so Windows loads it into the game itself. The launcher and stub share 12 bytes of memory to pass settings (`launcher/Game/SharedState.cs`, `stub/src/shared_state.h`).
+- **`launcher/`** (C#, WinForms) is the app you see. It finds and starts the game, then installs the stub. The stub is installed as a `WH_GETMESSAGE` hook on the game's UI thread, so Windows loads it into the game itself. The launcher and stub share 16 bytes of memory to pass settings (`launcher/Game/SharedState.cs`, `stub/src/shared_state.h`).
 - **`stub/`** (C++) runs inside the game. It finds Unity's frame rate settings in `UnityPlayer.dll` by searching for byte patterns, then keeps writing your settings to them.
 
 <details>

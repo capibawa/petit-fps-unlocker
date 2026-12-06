@@ -29,7 +29,7 @@ namespace
 	class game_window
 	{
 	public:
-		// False while the window can't be found, so power saving never throttles a game it can't see.
+		// False while the window can't be found, so the background limit never applies to a game it can't see.
 		bool is_in_background()
 		{
 			if (!IsWindow(hwnd_))
@@ -61,11 +61,10 @@ namespace
 		HWND hwnd_ = nullptr;
 	};
 
-	int32_t effective_fps(int32_t requested, bool in_background)
+	int32_t effective_fps(int32_t target, int32_t background, bool in_background)
 	{
-		if (in_background)
-			return shared_state::fps::background;
-		return requested <= 0 ? unity_unlimited_fps : std::clamp(requested, shared_state::fps::min, shared_state::fps::max);
+		const auto fps = in_background ? background : target;
+		return fps <= 0 ? unity_unlimited_fps : std::clamp(fps, shared_state::fps::min, shared_state::fps::max);
 	}
 
 	DWORD WINAPI run(LPVOID self)
@@ -106,9 +105,9 @@ namespace
 		while (true)
 		{
 			const auto flags = shared.flags.load();
-			const bool in_background = (flags & shared_state::flags::power_save) && window.is_in_background();
+			const bool in_background = (flags & shared_state::flags::limit_background_fps) && window.is_in_background();
 
-			control->set_target_frame_rate(effective_fps(shared.target_fps, in_background));
+			control->set_target_frame_rate(effective_fps(shared.target_fps, shared.background_fps, in_background));
 			control->set_vsync_disabled((flags & shared_state::flags::disable_vsync) != 0);
 
 			Sleep(tick_ms);

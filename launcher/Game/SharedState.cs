@@ -8,12 +8,11 @@ namespace PetitFpsUnlocker.Game;
 /// </summary>
 internal sealed class SharedState : IDisposable
 {
-    private const string Name = @"Global\PetitFpsUnlocker.SharedState.v1";
+    private const string Name = @"Global\PetitFpsUnlocker.SharedState.v2";
 
     // Frame rate limits the stub enforces.
     public const int MinFps = 10;
     public const int MaxFps = 1000;
-    public const int BackgroundFps = 10;
 
     private const int UnlimitedFps = -1;
 
@@ -21,7 +20,8 @@ internal sealed class SharedState : IDisposable
     private const int StatusOffset = 0;
     private const int TargetFpsOffset = 4;
     private const int FlagsOffset = 8;
-    private const int Size = 12;
+    private const int BackgroundFpsOffset = 12;
+    private const int Size = 16;
 
     private static readonly TimeSpan StubTimeout = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan HandshakePollInterval = TimeSpan.FromMilliseconds(62);
@@ -29,7 +29,7 @@ internal sealed class SharedState : IDisposable
     [Flags]
     private enum StubFlags
     {
-        PowerSave = 1 << 0,
+        LimitBackgroundFps = 1 << 0,
         DisableVSync = 1 << 1,
     }
 
@@ -70,9 +70,10 @@ internal sealed class SharedState : IDisposable
 
     public void Publish(FrameRateRequest request)
     {
-        var flags = (request.PowerSave ? StubFlags.PowerSave : 0) | (request.DisableVSync ? StubFlags.DisableVSync : 0);
+        var flags = (request.LimitBackgroundFps ? StubFlags.LimitBackgroundFps : 0) | (request.DisableVSync ? StubFlags.DisableVSync : 0);
         _view.Write(TargetFpsOffset, request.TargetFps ?? UnlimitedFps);
         _view.Write(FlagsOffset, (int)flags);
+        _view.Write(BackgroundFpsOffset, request.BackgroundFps);
     }
 
     public void Dispose()

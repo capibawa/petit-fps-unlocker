@@ -80,8 +80,7 @@ internal sealed class SettingsForm : ToolWindow
         [new SettingsCard()
             .Add("Disable VSync", "Lets the frame rate go above your monitor's refresh rate",
                 Ui.Toggle(_settings.DisableVSync, value => _settings.DisableVSync = value))
-            .Add("Power saving", $"Drops to {SharedState.BackgroundFps} FPS while the game is in the background",
-                Ui.Toggle(_settings.PowerSave, value => _settings.PowerSave = value))],
+            .Add("Limit FPS in background", "While another window is active", BackgroundFpsInput())],
         [Ui.Heading("Unlocker")],
         [new SettingsCard()
             .Add("Theme", Ui.Choice(_settings.Theme, ThemeLabels, theme => Theme.SetPalette(_settings.Theme = theme)))
@@ -181,27 +180,34 @@ internal sealed class SettingsForm : ToolWindow
     }
 
     // Width × height, and the switch that turns them on.
-    private FlowLayoutPanel ResolutionInput()
+    private FlowLayoutPanel ResolutionInput() => Switched(_settings.UseCustomResolution, value => _settings.UseCustomResolution = value,
+        Ui.Number(_settings.ResolutionWidth, AppSettings.MinResolution, AppSettings.MaxResolutionWidth, value => _settings.ResolutionWidth = value),
+        Ui.Label("×"),
+        Ui.Number(_settings.ResolutionHeight, AppSettings.MinResolution, AppSettings.MaxResolutionHeight, value => _settings.ResolutionHeight = value));
+
+    // The background frame rate, and the switch that turns it on.
+    private FlowLayoutPanel BackgroundFpsInput() => Switched(_settings.LimitBackgroundFps, value => _settings.LimitBackgroundFps = value,
+        Ui.Number(_settings.BackgroundFps, AppSettings.MinFps, AppSettings.MaxFps, value => _settings.BackgroundFps = value),
+        Ui.Label("FPS"));
+
+    // Fields followed by a switch that enables them.
+    private static FlowLayoutPanel Switched(bool on, Action<bool> onChange, params Control[] fields)
     {
-        var size = new FlowLayoutPanel
+        var group = new FlowLayoutPanel
         {
             AutoSize = true,
             WrapContents = false,
-            Enabled = _settings.UseCustomResolution,
+            Enabled = on,
             Margin = new Padding(0, 0, Ui.Px(12), 0),
-            Controls =
-            {
-                Ui.Number(_settings.ResolutionWidth, AppSettings.MinResolution, AppSettings.MaxResolutionWidth, value => _settings.ResolutionWidth = value),
-                Ui.Label("×"),
-                Ui.Number(_settings.ResolutionHeight, AppSettings.MinResolution, AppSettings.MaxResolutionHeight, value => _settings.ResolutionHeight = value),
-            },
         };
-        var toggle = Ui.Toggle(_settings.UseCustomResolution, value => _settings.UseCustomResolution = size.Enabled = value);
+        group.Controls.AddRange(fields);
+
+        var toggle = Ui.Toggle(on, value => onChange(group.Enabled = value));
         toggle.Anchor = AnchorStyles.None; // centred on the fields
         // Flush right, like the controls in the other rows.
         toggle.Margin = toggle.Margin with { Right = 0 };
 
-        return new FlowLayoutPanel { AutoSize = true, WrapContents = false, Controls = { size, toggle } };
+        return new FlowLayoutPanel { AutoSize = true, WrapContents = false, Controls = { group, toggle } };
     }
 
     // Unity numbers monitors from 1; 0 keeps the game's own choice.

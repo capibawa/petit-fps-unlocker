@@ -21,7 +21,16 @@ internal sealed class AppSettings
     [JsonInclude]
     public bool Unlimited { get; private set; }
     public bool DisableVSync { get; set; }
-    public bool PowerSave { get; set; }
+    public bool LimitBackgroundFps { get; set; }
+    public int BackgroundFps { get; set; } = 10;
+
+    // LimitBackgroundFps's name up to 1.1.0. Read, never written.
+    [JsonInclude, JsonPropertyName("PowerSave"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    private bool? LegacyPowerSave
+    {
+        get => null;
+        set => LimitBackgroundFps = value ?? LimitBackgroundFps;
+    }
 
     /// <summary>The frame rate in effect; null is Unlimited.</summary>
     [JsonIgnore]
@@ -37,7 +46,7 @@ internal sealed class AppSettings
 
     /// <summary>Unlimited turns VSync off too, or the game would still cap at the refresh rate.</summary>
     [JsonIgnore]
-    public FrameRateRequest FrameRateRequest => new(SelectedFps, DisableVSync || SelectedFps is null, PowerSave);
+    public FrameRateRequest FrameRateRequest => new(SelectedFps, DisableVSync || SelectedFps is null, LimitBackgroundFps, BackgroundFps);
 
     // Unlocker behaviour
     public bool AutoStart { get; set; }
@@ -58,6 +67,7 @@ internal sealed class AppSettings
     public void Normalize()
     {
         FpsTarget = Math.Clamp(FpsTarget, MinFps, MaxFps);
+        BackgroundFps = Math.Clamp(BackgroundFps, MinFps, MaxFps);
         ResolutionWidth = Math.Clamp(ResolutionWidth, MinResolution, MaxResolutionWidth);
         ResolutionHeight = Math.Clamp(ResolutionHeight, MinResolution, MaxResolutionHeight);
         Monitor = Math.Clamp(Monitor, 0, MaxMonitor);
