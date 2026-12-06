@@ -83,7 +83,7 @@ internal sealed class SettingsForm : ToolWindow
     private TableLayoutPanel LaunchPage()
     {
         var note = Ui.Note("These apply when the unlocker starts the game.");
-        note.Margin = new Padding(Ui.Px(4), 0, 3, Ui.Px(12));
+        note.Margin = new Padding(3, 0, 3, Ui.Px(12));
 
         return Ui.Rows(1,
             [note],
@@ -173,6 +173,8 @@ internal sealed class SettingsForm : ToolWindow
         };
         var toggle = Ui.Toggle(_settings.UseCustomResolution, value => _settings.UseCustomResolution = size.Enabled = value);
         toggle.Anchor = AnchorStyles.None; // centred on the fields
+        // Flush right, like the controls in the other rows.
+        toggle.Margin = toggle.Margin with { Right = 0 };
 
         return new FlowLayoutPanel { AutoSize = true, WrapContents = false, Controls = { size, toggle } };
     }

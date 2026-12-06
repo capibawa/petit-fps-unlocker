@@ -243,11 +243,10 @@ internal static class Theme
         };
     }
 
-    /// <summary>A filled button for the main action of a window, outlined instead while disabled.</summary>
+    /// <summary>A filled button for the main action of a window.</summary>
     public static RoundedButton AsPrimary(this RoundedButton button)
     {
-        StylePrimary(button);
-        button.EnabledChanged += (_, _) => StylePrimary(button);
+        button.SetColors(fill: Primary, hover: PrimaryHover, pressed: PrimaryPressed, text: AccentText);
         return Sized(button);
     }
 
@@ -334,16 +333,8 @@ internal static class Theme
     private static RoundedButton Sized(RoundedButton button)
     {
         button.Padding = new Padding(Ui.Px(10), Ui.Px(3), Ui.Px(10), Ui.Px(3));
-        button.MinimumSize = new Size(Ui.Px(84), Ui.Px(32));
+        button.MinimumSize = new Size(Ui.Px(84), Ui.ControlHeight);
         return button;
-    }
-
-    private static void StylePrimary(RoundedButton button)
-    {
-        if (button.Enabled)
-            button.SetColors(fill: Primary, hover: PrimaryHover, pressed: PrimaryPressed, text: AccentText);
-        else
-            Outlined(button);
     }
 
     private static void Outlined(RoundedButton button) => button.SetColors(

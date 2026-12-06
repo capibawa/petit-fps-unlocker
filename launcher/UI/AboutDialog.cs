@@ -13,7 +13,7 @@ internal sealed class AboutDialog : ToolWindow
                 .Add("capibawa", "Author", new GitHubLink("capibawa/petit-fps-unlocker", "Petit FPS Unlocker on GitHub"))
                 .Add("Nunito", "Font, under the SIL Open Font License", new GitHubLink("googlefonts/nunito", "Nunito on GitHub"))],
             [close]);
-        layout.Padding = new Padding(Ui.Px(14), Ui.Px(14), Ui.Px(14), Ui.Px(12));
+        layout.Padding = new Padding(Ui.Px(14), Ui.Px(10), Ui.Px(14), Ui.Px(12));
         Controls.Add(layout);
 
         // Rather than the first link, so Enter closes instead of opening a browser.
@@ -51,7 +51,7 @@ internal sealed class AboutDialog : ToolWindow
         {
             AutoSize = true,
             WrapContents = false,
-            Margin = new Padding(Ui.Px(4), 0, 3, Ui.Px(14)),
+            Margin = new Padding(3, 3, 3, Ui.Px(14)),
             Controls = { picture, text },
         };
     }

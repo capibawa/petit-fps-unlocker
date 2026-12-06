@@ -55,8 +55,9 @@ internal sealed class RoundedButton : Button
 
     protected override void OnPaint(PaintEventArgs e)
     {
-        var fill = Enabled ? StateColor(_fill, _hoverFill, _pressed) : _fill;
-        var border = _border is not { } outline ? fill : Enabled ? _hover.Between(outline.Normal, outline.Hover) : outline.Normal;
+        // Disabled, it's outlined and faded like any other control.
+        var fill = Enabled ? StateColor(_fill, _hoverFill, _pressed) : Theme.DisabledSurface;
+        var border = !Enabled ? Theme.Border : _border is { } outline ? _hover.Between(outline.Normal, outline.Hover) : fill;
         var radius = Pill ? Height / 2f : Ui.Px(Theme.Radius);
         Theme.PaintRoundedBox(e.Graphics, this, fill, border, radius);
 
@@ -71,6 +72,13 @@ internal sealed class RoundedButton : Button
             flags |= TextFormatFlags.HidePrefix;
         var text = !Enabled ? Theme.Muted : row?.TextColor(this) ?? ForeColor;
         TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, text, flags);
+    }
+
+    // A button disabled by its own click never hears the mouse go up.
+    protected override void OnEnabledChanged(EventArgs e)
+    {
+        base.OnEnabledChanged(e);
+        _press.Jump(false);
     }
 
     protected override void OnMouseEnter(EventArgs e)

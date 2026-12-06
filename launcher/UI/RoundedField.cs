@@ -3,8 +3,6 @@ namespace PetitFpsUnlocker.UI;
 /// <summary>A text box inside a rounded border. The field takes over the box's anchor, margin and width.</summary>
 internal class RoundedField : Panel
 {
-    private static int VerticalPadding => Ui.Px(5);
-
     /// <summary>The space left and right of the text box, together.</summary>
     public static int HorizontalPadding => 2 * Ui.Px(8);
 
@@ -14,8 +12,11 @@ internal class RoundedField : Panel
     public static int HeightFor(Font font)
     {
         using var box = new TextBox { BorderStyle = BorderStyle.None, Font = font };
-        return box.PreferredHeight + 2 * VerticalPadding;
+        return HeightAround(box.PreferredHeight);
     }
+
+    // As tall as a button, or taller for large text.
+    private static int HeightAround(int textHeight) => Math.Max(Ui.ControlHeight, textHeight + 2 * Ui.Px(5));
 
     public RoundedField(TextBox input)
     {
@@ -25,9 +26,10 @@ internal class RoundedField : Panel
         Input = input;
         Anchor = input.Anchor;
         Margin = input.Margin;
-        Padding = new Padding(HorizontalPadding / 2, VerticalPadding, HorizontalPadding / 2, VerticalPadding);
         // Without its border; the text box's own height only drops to that once it has a handle.
         input.BorderStyle = BorderStyle.None;
+        var room = HeightAround(input.PreferredHeight) - input.PreferredHeight;
+        Padding = new Padding(HorizontalPadding / 2, room / 2, HorizontalPadding / 2, room - room / 2);
         Size = new Size(input.Width + Padding.Horizontal, input.PreferredHeight + Padding.Vertical);
 
         // Added once the field has its size, so the text box stretches with it.

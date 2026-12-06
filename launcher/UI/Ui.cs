@@ -11,6 +11,9 @@ internal static class Ui
     /// <summary>The width of drop-downs and text fields, so they line up.</summary>
     public static int ChoiceWidth => Px(190);
 
+    /// <summary>The height of buttons, chips and fields, so they line up in a row.</summary>
+    public static int ControlHeight => Px(32);
+
     /// <summary>
     /// Lays out <paramref name="rows"/> top to bottom in a grid that sizes itself to its content.
     /// A row with fewer cells than <paramref name="columns"/> stretches its last cell across the rest.
@@ -90,7 +93,7 @@ internal static class Ui
         Text = text,
         Font = Theme.SemiBoldFont,
         ForeColor = Theme.Muted,
-        Margin = new Padding(Px(4), Px(4), 3, Px(6)),
+        Margin = new Padding(3, Px(4), 3, Px(6)),
     };
 
     /// <summary>The muted line under a setting's title in a <see cref="SettingsCard"/>.</summary>
@@ -160,7 +163,7 @@ internal static class Ui
             AutoSize = true,
             Pill = true,
             Padding = new Padding(Px(8), 0, Px(8), 0),
-            MinimumSize = new Size(Px(54), Px(32)),
+            MinimumSize = new Size(Px(54), ControlHeight),
             Margin = new Padding(0, 0, Px(6), 0),
         };
         chip.Click += (_, _) => onClick();

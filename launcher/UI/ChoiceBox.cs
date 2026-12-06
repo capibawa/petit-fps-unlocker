@@ -7,7 +7,8 @@ namespace PetitFpsUnlocker.UI;
 internal sealed class ChoiceBox : Control
 {
     private const TextFormatFlags TextFlags =
-        TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+        TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix |
+        TextFormatFlags.NoPadding;
 
     private readonly IReadOnlyList<string> _items;
     private int _selectedIndex;
@@ -36,8 +37,8 @@ internal sealed class ChoiceBox : Control
     /// <summary>Raised when the user picks a different item.</summary>
     public event Action<int>? SelectedIndexChanged;
 
-    // Shared with the open list, so its text lines up.
-    private static int TextInset => Ui.Px(10);
+    // Shared with the open list and text fields, so their text lines up.
+    private static int TextInset => RoundedField.HorizontalPadding / 2;
     private static int ArrowWidth => Ui.Px(28);
 
     protected override void OnPaint(PaintEventArgs e)
