@@ -9,7 +9,8 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <!-- Ui.Px scales by the DPI at startup, so Windows stretches the window on monitors scaled differently. -->
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
     <!-- build.ps1 moves bin and obj elsewhere; skip the ones Visual Studio leaves here, or their generated files compile twice. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);bin\**;obj\**</DefaultItemExcludes>
 
