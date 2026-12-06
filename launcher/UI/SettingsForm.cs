@@ -28,10 +28,11 @@ internal sealed class SettingsForm : ToolWindow
     private static readonly Dictionary<ColorTheme, string> ThemeLabels = new()
     {
         [ColorTheme.Cream] = "Cream",
+        [ColorTheme.Sky] = "Sky",
         [ColorTheme.Lavender] = "Lavender",
+        [ColorTheme.Strawberry] = "Strawberry",
         [ColorTheme.Peach] = "Peach",
         [ColorTheme.Mint] = "Mint",
-        [ColorTheme.Strawberry] = "Strawberry",
     };
 
     private readonly AppSettings _settings;

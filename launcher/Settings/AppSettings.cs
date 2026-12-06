@@ -96,8 +96,9 @@ internal enum DisplayMode
 internal enum ColorTheme
 {
     Cream,
+    Sky,
     Lavender,
+    Strawberry,
     Peach,
     Mint,
-    Strawberry,
 }

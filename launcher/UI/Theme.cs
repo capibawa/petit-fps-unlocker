@@ -91,7 +91,12 @@ internal static class Theme
             return;
 
         // Colours given to controls once are swapped for the new palette's; everything else reads it as it paints.
-        var swaps = old.All.Zip(Palette.All).ToDictionary(pair => pair.First.ToArgb(), pair => pair.Second);
+        // Shared colours stay put, even where a palette reuses one (Cream's accent text is the surface's white).
+        var shared = new[] { Palette.Surface, Palette.Success, Palette.Error }.Select(color => color.ToArgb()).ToHashSet();
+        var swaps = old.All.Zip(Palette.All)
+            .Where(pair => !shared.Contains(pair.First.ToArgb()))
+            .DistinctBy(pair => pair.First.ToArgb())
+            .ToDictionary(pair => pair.First.ToArgb(), pair => pair.Second);
         Color Swap(Color color) => swaps.GetValueOrDefault(color.ToArgb(), color);
         foreach (var form in Application.OpenForms.Cast<Form>().ToList())
         {
