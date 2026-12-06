@@ -11,9 +11,13 @@ internal sealed class ChoiceBox : Control
 
     private readonly IReadOnlyList<string> _items;
     private int _selectedIndex;
-    private bool _isHovered;
-    // When the menu last closed because this box was clicked.
-    private long? _menuDismissedAt;
+    private readonly Transition _hover;
+    private readonly Transition _open;
+    // The list while it's showing, or fading out.
+    private ToolStripDropDown? _menu;
+    // When a click on this box last closed its list. The list can close as the mouse goes down, before this box hears
+    // of it, so that click arrives next and mustn't reopen it.
+    private long? _clickClosedListAt;
 
     public ChoiceBox(IReadOnlyList<string> items, int selectedIndex)
     {
@@ -21,6 +25,8 @@ internal sealed class ChoiceBox : Control
             ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
         TabStop = true;
         Cursor = Cursors.Hand;
+        _hover = new Transition(this);
+        _open = new Transition(this);
 
         _items = items;
         _selectedIndex = selectedIndex;
@@ -34,30 +40,42 @@ internal sealed class ChoiceBox : Control
     private static int TextInset => Ui.Px(10);
     private static int ArrowWidth => Ui.Px(28);
 
-    // The menu closes as the mouse goes down, before this box hears of it: such a click was meant to close it.
-    private bool MenuJustClosedHere => Environment.TickCount64 - _menuDismissedAt <= SystemInformation.DoubleClickTime;
-
     protected override void OnPaint(PaintEventArgs e)
     {
-        var border = Focused || _isHovered && Enabled ? Theme.AccentStrong : Theme.Border;
-        Theme.PaintRoundedBox(e.Graphics, this, Enabled ? Theme.Surface : Theme.DisabledSurface, border, Ui.Px(Theme.Radius));
+        // Hovering tints it and darkens its border; only keyboard focus outlines it.
+        var fill = Enabled ? _hover.Between(Theme.Surface, Theme.SurfaceHover) : Theme.DisabledSurface;
+        var border = !Enabled ? Theme.Border : Focused && ShowFocusCues ? Theme.AccentStrong : _hover.Between(Theme.Border, Theme.BorderHover);
+        Theme.PaintRoundedBox(e.Graphics, this, fill, border, Ui.Px(Theme.Radius));
 
         var text = new Rectangle(TextInset, 0, Width - TextInset - ArrowWidth, Height);
         TextRenderer.DrawText(e.Graphics, _items[_selectedIndex], Font, text, Enabled ? Theme.Text : Theme.Muted, TextFlags);
 
+        // The chevron turns to point up while the list is open.
         var center = new PointF(Width - ArrowWidth / 2f, Height / 2f);
         var half = Ui.Px(4);
+        var angle = MathF.PI * _open.Value;
+        PointF Turned(float x, float y) => new(
+            center.X + x * MathF.Cos(angle) - y * MathF.Sin(angle),
+            center.Y + x * MathF.Sin(angle) + y * MathF.Cos(angle));
         Theme.DrawStroke(e.Graphics, Enabled ? Theme.Muted : Theme.Border,
-            new PointF(center.X - half, center.Y - half / 2f),
-            new PointF(center.X, center.Y + half / 2f),
-            new PointF(center.X + half, center.Y - half / 2f));
+            Turned(-half, -half / 2f), Turned(0, half / 2f), Turned(half, -half / 2f));
     }
 
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
+        // Taken before focusing, which can close it.
+        var menu = _menu;
         Focus();
-        if (e.Button == MouseButtons.Left && !MenuJustClosedHere)
+        if (e.Button != MouseButtons.Left)
+            return;
+
+        // A click toggles the list, whether it arrives while the list is open or just after the list closed itself.
+        var closedList = Environment.TickCount64 - _clickClosedListAt <= 250;
+        _clickClosedListAt = null;
+        if (menu is not null)
+            menu.Close(ToolStripDropDownCloseReason.CloseCalled);
+        else if (!closedList)
             OpenMenu();
     }
 
@@ -108,15 +126,13 @@ internal sealed class ChoiceBox : Control
     protected override void OnMouseEnter(EventArgs e)
     {
         base.OnMouseEnter(e);
-        _isHovered = true;
-        Invalidate();
+        _hover.Set(true);
     }
 
     protected override void OnMouseLeave(EventArgs e)
     {
         base.OnMouseLeave(e);
-        _isHovered = false;
-        Invalidate();
+        _hover.Set(false);
     }
 
     protected override void OnEnabledChanged(EventArgs e)
@@ -138,13 +154,22 @@ internal sealed class ChoiceBox : Control
             Pick(index);
         };
         menu.Opened += (_, _) => list.Focus();
-        menu.Closed += (_, e) =>
+        // As it starts to close, before it fades out.
+        menu.Closing += (_, e) =>
         {
             if (e.CloseReason == ToolStripDropDownCloseReason.AppClicked && ClientRectangle.Contains(PointToClient(Cursor.Position)))
-                _menuDismissedAt = Environment.TickCount64;
+                _clickClosedListAt = Environment.TickCount64;
+            _open.Set(false);
+        };
+        menu.Closed += (_, _) =>
+        {
+            if (_menu == menu)
+                _menu = null;
             BeginInvoke(menu.Dispose);
         };
+        _menu = menu;
         menu.Show(this, new Point(0, Height + Ui.Px(2)));
+        _open.Set(true);
     }
 
     private void Step(int delta) => Pick(Math.Clamp(_selectedIndex + delta, 0, _items.Count - 1));

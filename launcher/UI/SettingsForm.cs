@@ -28,7 +28,7 @@ internal sealed class SettingsForm : ToolWindow
     private readonly AppSettings _settings;
     private readonly Label _gameLocation = Ui.Description("");
 
-    private readonly FlowLayoutPanel _tabs = new() { AutoSize = true, WrapContents = false, Margin = new Padding(3, 3, 3, Ui.Px(10)) };
+    private readonly ChipRow _tabs = new() { Margin = new Padding(3, 3, 3, Ui.Px(10)) };
     private readonly Panel _pages = new() { Margin = Padding.Empty };
     private readonly List<(RoundedButton Tab, Control Page)> _tabPages = [];
 
@@ -201,7 +201,8 @@ internal sealed class SettingsForm : ToolWindow
     {
         foreach (var (tab, tabPage) in _tabPages)
         {
-            Theme.StyleChip(tab, tabPage == page);
+            if (tabPage == page)
+                _tabs.Select(tab);
             tabPage.Visible = tabPage == page;
         }
     }

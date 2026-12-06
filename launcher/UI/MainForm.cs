@@ -13,6 +13,7 @@ internal sealed class MainForm : ToolWindow
     private readonly CancellationTokenSource _shutdown = new();
 
     private readonly NumberInput _fpsInput;
+    private readonly ChipRow _chips = new();
     // Null is Unlimited.
     private readonly List<(RoundedButton Chip, int? Fps)> _presets = [];
     private readonly StatusDot _statusDot = new();
@@ -22,6 +23,7 @@ internal sealed class MainForm : ToolWindow
     private readonly ToolStripMenuItem _startMenuItem;
 
     private bool _launchedGame;
+    private SessionState? _shownState;
 
     public MainForm(AppSettings settings) : base(Application.ProductName!, isDialog: false)
     {
@@ -49,22 +51,23 @@ internal sealed class MainForm : ToolWindow
         };
 
         // Side margins match the default, so the row lines up with the rows around it.
-        var chips = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(3, Ui.Px(6), 3, Ui.Px(6)) };
+        _chips.Margin = new Padding(3, Ui.Px(6), 3, Ui.Px(6));
         foreach (var fps in PresetFps)
-            chips.Controls.Add(Chip(fps.ToString(), fps));
+            _chips.Controls.Add(Chip(fps.ToString(), fps));
         var unlimited = Chip("Unlimited", null);
         unlimited.Margin = Padding.Empty;
         Tips.SetToolTip(unlimited, "No frame rate cap, and VSync off. GPU usage will be as high as the game allows.");
-        chips.Controls.Add(unlimited);
+        _chips.Controls.Add(unlimited);
 
-        _status = new FlushLabel { Margin = new Padding(Ui.Px(7), 0, 0, 0) };
+        // The room around the dot stands in for the line's left margin and part of the gap after it.
+        _status = new FlushLabel { Margin = new Padding(Ui.Px(7) - StatusDot.Inset, 0, 0, 0) };
         // Centred on the first line of the text beside it.
         _statusDot.Margin = new Padding(0, (_status.Font.Height - _statusDot.Height + 1) / 2, 0, 0);
         var statusLine = new FlowLayoutPanel
         {
             AutoSize = true,
             WrapContents = false,
-            Margin = new Padding(3, Ui.Px(4), 3, Ui.Px(8)),
+            Margin = new Padding(0, Ui.Px(4), 3, Ui.Px(8)),
             Controls = { _statusDot, _status },
         };
         // Semibold like the settings window's section headings.
@@ -77,7 +80,7 @@ internal sealed class MainForm : ToolWindow
         var layout = Ui.Rows(2,
             [heading],
             [new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty, Controls = { _fpsInput, unit } }],
-            [chips],
+            [_chips],
             [statusLine],
             [Ui.Check("Start game automatically", settings.AutoStart, value => settings.AutoStart = value, Tips,
                 "Start the game when the unlocker opens"),
@@ -99,7 +102,7 @@ internal sealed class MainForm : ToolWindow
         {
             Icon = new Icon(Icon, SystemInformation.SmallIconSize),
             Text = Text,
-            ContextMenuStrip = Ui.ContextMenu(
+            ContextMenuStrip = Ui.TrayMenu(
                 show,
                 _startMenuItem,
                 new ToolStripSeparator(),
@@ -197,6 +200,11 @@ internal sealed class MainForm : ToolWindow
 
     private void ShowStatus(SessionStatus status)
     {
+        // Marks the moment the unlock takes hold.
+        if (status.State == SessionState.Active && _shownState != SessionState.Active)
+            _statusDot.Ripple();
+        _shownState = status.State;
+
         _status.Text = status.Text;
         _status.ForeColor = status.State == SessionState.Waiting ? Theme.Muted : Theme.Text;
         _statusDot.ForeColor = status.State switch
@@ -237,8 +245,8 @@ internal sealed class MainForm : ToolWindow
 
     private void UpdateFpsControls()
     {
-        foreach (var (chip, fps) in _presets)
-            Theme.StyleChip(chip, fps == _settings.SelectedFps);
+        // None, for a frame rate typed in that isn't a preset.
+        _chips.Select(_presets.FirstOrDefault(preset => preset.Fps == _settings.SelectedFps).Chip);
 
         _fpsInput.Value = _settings.FpsTarget;
         // Dimmed, not disabled, while Unlimited is on.

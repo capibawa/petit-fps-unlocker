@@ -6,11 +6,12 @@ namespace PetitFpsUnlocker.UI;
 internal sealed class RoundedButton : Button
 {
     private Color _fill;
-    private Color _hover;
+    private Color _hoverFill;
     private Color _pressed;
-    private Color _border;
-    private bool _isHovered;
-    private bool _isPressed;
+    // At rest and hovered; none to match the fill.
+    private (Color Normal, Color Hover)? _border;
+    private readonly Transition _hover;
+    private readonly Transition _press;
     private bool _pill;
 
     public RoundedButton()
@@ -20,6 +21,9 @@ internal sealed class RoundedButton : Button
         FlatStyle = FlatStyle.Flat; // sized without the 3D border's extra room
         Font = Theme.SemiBoldFont;
         Cursor = Cursors.Hand;
+        _hover = new Transition(this);
+        // Quicker than hovering, so a click shows at once.
+        _press = new Transition(this, 100, easing: Easing.Out);
     }
 
     /// <summary>Fully rounded ends instead of rounded corners.</summary>
@@ -34,37 +38,51 @@ internal sealed class RoundedButton : Button
         }
     }
 
-    public void SetColors(Color fill, Color hover, Color pressed, Color border, Color text)
+    /// <summary>Its fill at rest, hovered and pressed, and its text. The border matches the fill unless given.</summary>
+    public void SetColors(Color fill, Color hover, Color pressed, Color text, (Color Normal, Color Hover)? border = null)
     {
-        (_fill, _hover, _pressed, _border) = (fill, hover, pressed, border);
+        (_fill, _hoverFill, _pressed, _border) = (fill, hover, pressed, border);
         ForeColor = text;
         Invalidate();
     }
 
+    /// <summary>
+    /// <paramref name="rest"/>, <paramref name="hover"/> or <paramref name="pressed"/>, by its state, blended while that
+    /// changes.
+    /// </summary>
+    public Color StateColor(Color rest, Color hover, Color pressed) =>
+        Transition.Blend(_hover.Between(rest, hover), pressed, _press.Value);
+
     protected override void OnPaint(PaintEventArgs e)
     {
-        var fill = !Enabled ? _fill : _isPressed ? _pressed : _isHovered ? _hover : _fill;
+        var fill = Enabled ? StateColor(_fill, _hoverFill, _pressed) : _fill;
+        var border = _border is not { } outline ? fill : Enabled ? _hover.Between(outline.Normal, outline.Hover) : outline.Normal;
         var radius = Pill ? Height / 2f : Ui.Px(Theme.Radius);
-        Theme.PaintRoundedBox(e.Graphics, this, fill, Focused && ShowFocusCues ? Theme.AccentStrong : _border, radius);
+        Theme.PaintRoundedBox(e.Graphics, this, fill, border, radius);
+
+        // A chip's row draws the selection over it, and the focus ring goes over that.
+        var row = Parent as ChipRow;
+        row?.PaintSelection(e.Graphics, this);
+        if (Focused && ShowFocusCues)
+            Theme.DrawRoundedBox(e.Graphics, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), Color.Transparent, Theme.AccentStrong, radius);
 
         var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine;
         if (!ShowKeyboardCues)
             flags |= TextFormatFlags.HidePrefix;
-        TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, Enabled ? ForeColor : Theme.Muted, flags);
+        var text = !Enabled ? Theme.Muted : row?.TextColor(this) ?? ForeColor;
+        TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, text, flags);
     }
 
     protected override void OnMouseEnter(EventArgs e)
     {
         base.OnMouseEnter(e);
-        _isHovered = true;
-        Invalidate();
+        _hover.Set(true);
     }
 
     protected override void OnMouseLeave(EventArgs e)
     {
         base.OnMouseLeave(e);
-        _isHovered = false;
-        Invalidate();
+        _hover.Set(false);
     }
 
     protected override void OnMouseDown(MouseEventArgs e)
@@ -73,14 +91,12 @@ internal sealed class RoundedButton : Button
         if (e.Button != MouseButtons.Left)
             return;
 
-        _isPressed = true;
-        Invalidate();
+        _press.Set(true);
     }
 
     protected override void OnMouseUp(MouseEventArgs e)
     {
         base.OnMouseUp(e);
-        _isPressed = false;
-        Invalidate();
+        _press.Set(false);
     }
 }

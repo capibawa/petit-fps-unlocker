@@ -85,6 +85,20 @@ internal static partial class NativeMethods
     [LibraryImport("dwmapi.dll")]
     public static partial int DwmSetWindowAttribute(nint hwnd, uint attribute, in int value, uint size);
 
+    // System settings
+    private const uint SPI_GETCLIENTAREAANIMATION = 0x1042;
+
+    [LibraryImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SystemParametersInfo(uint action, uint param, [MarshalAs(UnmanagedType.Bool)] out bool value, uint winIni);
+
+    /// <summary>Whether Windows' "Animation effects" setting is on.</summary>
+    public static bool AnimationsEnabled => !SystemParametersInfo(SPI_GETCLIENTAREAANIMATION, 0, out var enabled, 0) || enabled;
+
+    /// <summary>Waits for the desktop's next frame to be composed. Returns an HRESULT, negative if it couldn't wait.</summary>
+    [LibraryImport("dwmapi.dll")]
+    public static partial int DwmFlush();
+
     public static nint FindVisibleWindow(int processId, string className)
     {
         nint found = 0;

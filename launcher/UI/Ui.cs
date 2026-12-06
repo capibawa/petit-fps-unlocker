@@ -151,7 +151,7 @@ internal static class Ui
         return button;
     }
 
-    /// <summary>A pill-shaped toggle. Style it with <see cref="Theme.StyleChip"/>.</summary>
+    /// <summary>A pill-shaped choice, for a <see cref="ChipRow"/>, which shows the one selected.</summary>
     public static RoundedButton Chip(string text, Action onClick)
     {
         var chip = new RoundedButton
@@ -164,7 +164,7 @@ internal static class Ui
             Margin = new Padding(0, 0, Px(6), 0),
         };
         chip.Click += (_, _) => onClick();
-        return chip;
+        return chip.AsChip();
     }
 
     public static ToolStripMenuItem MenuItem(string text, Action onClick) => new(text, null, (_, _) => onClick());
@@ -180,10 +180,15 @@ internal static class Ui
     }
 
     /// <summary>A right-click menu, without the empty icon column.</summary>
-    public static ContextMenuStrip ContextMenu(params ToolStripItem[] items)
+    public static ContextMenuStrip ContextMenu(params ToolStripItem[] items) => NewContextMenu(animate: true, items);
+
+    /// <summary>The tray icon's menu: a <see cref="ContextMenu"/> that appears at once, as other tray menus do.</summary>
+    public static ContextMenuStrip TrayMenu(params ToolStripItem[] items) => NewContextMenu(animate: false, items);
+
+    private static ContextMenuStrip NewContextMenu(bool animate, ToolStripItem[] items)
     {
         var menu = new ContextMenuStrip { ShowImageMargin = false };
-        Theme.Style(menu);
+        Theme.Style(menu, animate);
         menu.Items.AddRange(items);
         return menu;
     }

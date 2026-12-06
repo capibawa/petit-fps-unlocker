@@ -8,6 +8,8 @@ internal class RoundedField : Panel
     /// <summary>The space left and right of the text box, together.</summary>
     public static int HorizontalPadding => 2 * Ui.Px(8);
 
+    private readonly Transition _hover;
+
     /// <summary>How tall a field in <paramref name="font"/> ends up, once its text box is shown.</summary>
     public static int HeightFor(Font font)
     {
@@ -38,6 +40,14 @@ internal class RoundedField : Panel
         input.SizeChanged += (_, _) => Height = input.Height + Padding.Vertical;
         input.GotFocus += (_, _) => Invalidate();
         input.LostFocus += (_, _) => Invalidate();
+
+        // The border and the text box inside it each hear of the mouse on their own.
+        _hover = new Transition(this);
+        void UpdateHover() => _hover.Set(ClientRectangle.Contains(PointToClient(Cursor.Position)));
+        MouseEnter += (_, _) => UpdateHover();
+        MouseLeave += (_, _) => UpdateHover();
+        input.MouseEnter += (_, _) => UpdateHover();
+        input.MouseLeave += (_, _) => UpdateHover();
         UpdateColors();
     }
 
@@ -65,8 +75,12 @@ internal class RoundedField : Panel
         Input.Focus();
     }
 
-    protected override void OnPaint(PaintEventArgs e) =>
-        Theme.PaintRoundedBox(e.Graphics, this, BackColor, Input.Focused ? Theme.AccentStrong : Theme.Border, Ui.Px(Theme.Radius));
+    // Hovering darkens the border, and focus outlines it.
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var border = !Enabled ? Theme.Border : Input.Focused ? Theme.AccentStrong : _hover.Between(Theme.Border, Theme.BorderHover);
+        Theme.PaintRoundedBox(e.Graphics, this, BackColor, border, Ui.Px(Theme.Radius));
+    }
 
     protected void UpdateColors()
     {

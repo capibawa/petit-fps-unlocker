@@ -10,8 +10,15 @@ internal static class Theme
 {
     public static readonly Color Background = ColorTranslator.FromHtml("#FFFCF7");
     public static readonly Color Surface = ColorTranslator.FromHtml("#FFFFFF");
-    public static readonly Color DisabledSurface = ColorTranslator.FromHtml("#F8F3EC");
+    // Faded towards the background, so a disabled control can't pass for a hovered one.
+    public static readonly Color DisabledSurface = ColorTranslator.FromHtml("#FBF9F5");
     public static readonly Color Border = ColorTranslator.FromHtml("#ECE3D6");
+    public static readonly Color BorderHover = ColorTranslator.FromHtml("#D4CCC1");
+    // An off switch's track, hovered.
+    public static readonly Color TrackHover = ColorTranslator.FromHtml("#E0D8CB");
+    // Warm, leaving blue to mean selected or primary.
+    public static readonly Color SurfaceHover = ColorTranslator.FromHtml("#F6F2ED");
+    public static readonly Color SurfacePressed = ColorTranslator.FromHtml("#EEE5D9");
 
     public static readonly Color Text = ColorTranslator.FromHtml("#4A3F35");
     public static readonly Color Muted = ColorTranslator.FromHtml("#7A6957");
@@ -25,7 +32,6 @@ internal static class Theme
     public static readonly Color PrimaryPressed = ColorTranslator.FromHtml("#7DB0E4");
     public static readonly Color AccentStrong = ColorTranslator.FromHtml("#5B93CC");
     public static readonly Color AccentText = ColorTranslator.FromHtml("#24405F");
-    public static readonly Color AccentSoft = ColorTranslator.FromHtml("#EAF3FC");
 
     // Status dots.
     public static readonly Color Success = ColorTranslator.FromHtml("#5FBF85");
@@ -78,14 +84,77 @@ internal static class Theme
     }
 
     /// <summary>
-    /// A menu's drop-down without a shadow. Its corners stay square: Windows 11 gives rounded pop-ups a shadow that
-    /// can't be turned off.
+    /// A menu's drop-down without a shadow, fading in and out if <paramref name="animate"/>. Its corners stay square:
+    /// Windows 11 gives rounded pop-ups a shadow that can't be turned off.
     /// </summary>
-    public static void Style(ToolStripDropDown dropDown)
+    public static void Style(ToolStripDropDown dropDown, bool animate = true)
     {
         dropDown.DropShadowEnabled = false;
         dropDown.HandleCreated += (_, _) =>
             SetWindowAttribute(dropDown.Handle, NativeMethods.DWMWA_WINDOW_CORNER_PREFERENCE, NativeMethods.DWMWCP_DONOTROUND);
+        if (animate)
+            AnimateOpenAndClose(dropDown);
+    }
+
+    // Fades in as it slides 4px away from where it opens, and fades out.
+    private static void AnimateOpenAndClose(ToolStripDropDown dropDown)
+    {
+        var home = Point.Empty;
+        var slide = 0;
+        var enter = new Transition(dropDown, 150, shown =>
+        {
+            dropDown.Opacity = shown;
+            dropDown.Location = home with { Y = home.Y + (int)Math.Round(slide * (1 - shown)) };
+        });
+
+        var closing = false;
+        var reason = ToolStripDropDownCloseReason.CloseCalled;
+        var exit = new Transition(dropDown, 100, gone =>
+        {
+            dropDown.Opacity = 1 - gone;
+            if (gone < 1 || !dropDown.Visible)
+                return;
+
+            closing = true;
+            dropDown.Close(reason);
+            closing = false;
+        });
+
+        dropDown.Opening += (_, _) =>
+        {
+            exit.Jump(false);
+            // So it doesn't flash in whole before fading in.
+            if (NativeMethods.AnimationsEnabled)
+                dropDown.Opacity = 0;
+        };
+        dropDown.Opened += (_, _) =>
+        {
+            home = dropDown.Location;
+            slide = OpensUpward(dropDown) ? Ui.Px(4) : -Ui.Px(4);
+            enter.Replay();
+        };
+        // Held open while it fades. A click elsewhere closes it at once, as held open it would keep the mouse from what
+        // that click opens.
+        dropDown.Closing += (_, e) =>
+        {
+            if (closing || e.Cancel || !NativeMethods.AnimationsEnabled ||
+                e.CloseReason is ToolStripDropDownCloseReason.AppClicked or ToolStripDropDownCloseReason.AppFocusChange)
+                return;
+
+            e.Cancel = true;
+            reason = e.CloseReason;
+            enter.Jump(true);
+            exit.Set(true);
+        };
+    }
+
+    // Opened upward, as a list that doesn't fit below its box does: it then sits just above the mouse.
+    private static bool OpensUpward(ToolStripDropDown dropDown)
+    {
+        var cursor = Cursor.Position;
+        var bounds = dropDown.Bounds;
+        return cursor.Y >= bounds.Bottom - Ui.Px(4) && cursor.Y <= bounds.Bottom + Ui.Px(48) &&
+            cursor.X >= bounds.Left - Ui.Px(4) && cursor.X <= bounds.Right + Ui.Px(4);
     }
 
     /// <summary>Draws <paramref name="tips"/> in the theme's colours and font, without a shadow.</summary>
@@ -130,13 +199,11 @@ internal static class Theme
         return Sized(button);
     }
 
-    /// <summary>A chip from <see cref="Ui.Chip"/>: filled when selected, outlined otherwise.</summary>
-    public static void StyleChip(RoundedButton chip, bool selected)
+    /// <summary>An outlined chip; its <see cref="ChipRow"/> draws the selection over it.</summary>
+    public static RoundedButton AsChip(this RoundedButton chip)
     {
-        if (selected)
-            Filled(chip);
-        else
-            Outlined(chip);
+        Outlined(chip);
+        return chip;
     }
 
     public static GraphicsPath RoundedRectangle(RectangleF bounds, float radius)
@@ -173,11 +240,11 @@ internal static class Theme
         graphics.SmoothingMode = SmoothingMode.Default;
     }
 
-    /// <summary>The soft rounded highlight behind a hovered menu or list row.</summary>
-    public static void FillHighlight(Graphics graphics, RectangleF bounds)
+    /// <summary>The soft rounded highlight behind a hovered menu or list row; partly see-through while it fades.</summary>
+    public static void FillHighlight(Graphics graphics, RectangleF bounds, float opacity = 1)
     {
         using var path = RoundedRectangle(bounds, Ui.Px(SmallRadius));
-        using var brush = new SolidBrush(AccentSoft);
+        using var brush = new SolidBrush(Color.FromArgb((int)Math.Round(255 * opacity), SurfaceHover));
 
         graphics.SmoothingMode = SmoothingMode.AntiAlias;
         graphics.FillPath(brush, path);
@@ -205,16 +272,13 @@ internal static class Theme
     private static void StylePrimary(RoundedButton button)
     {
         if (button.Enabled)
-            button.SetColors(fill: Primary, hover: PrimaryHover, pressed: PrimaryPressed, border: Primary, text: AccentText);
+            button.SetColors(fill: Primary, hover: PrimaryHover, pressed: PrimaryPressed, text: AccentText);
         else
             Outlined(button);
     }
 
-    private static void Filled(RoundedButton button) =>
-        button.SetColors(fill: Accent, hover: AccentHover, pressed: AccentPressed, border: Accent, text: AccentText);
-
-    private static void Outlined(RoundedButton button) =>
-        button.SetColors(fill: Surface, hover: AccentSoft, pressed: AccentSoft, border: Border, text: Text);
+    private static void Outlined(RoundedButton button) => button.SetColors(
+        fill: Surface, hover: SurfaceHover, pressed: SurfacePressed, text: Text, border: (Border, BorderHover));
 
     private static void LoadNunito()
     {

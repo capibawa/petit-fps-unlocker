@@ -24,7 +24,7 @@ internal sealed class GitHubLink : Control
     ];
 
     private readonly string _url;
-    private bool _isHovered;
+    private readonly Transition _hover;
 
     /// <param name="accessibleName">What screen readers announce, such as "capibawa on GitHub".</param>
     public GitHubLink(string path, string accessibleName)
@@ -37,13 +37,20 @@ internal sealed class GitHubLink : Control
         TabStop = true;
         AccessibleName = accessibleName;
         AccessibleRole = AccessibleRole.Link;
+        _hover = new Transition(this);
     }
 
     protected override void OnPaint(PaintEventArgs e)
     {
         e.Graphics.Clear(Parent?.BackColor ?? Theme.Background);
-        if (_isHovered || Focused && ShowFocusCues)
-            Theme.FillHighlight(e.Graphics, ClientRectangle);
+        // Hovering tints it; only keyboard focus outlines it.
+        if (_hover.Value > 0)
+            Theme.FillHighlight(e.Graphics, ClientRectangle, _hover.Value);
+        if (Focused && ShowFocusCues)
+        {
+            Theme.DrawRoundedBox(e.Graphics, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f),
+                Color.Transparent, Theme.AccentStrong, Ui.Px(Theme.SmallRadius));
+        }
 
         var size = Ui.Px(18);
         using var mark = new GraphicsPath();
@@ -87,14 +94,12 @@ internal sealed class GitHubLink : Control
     protected override void OnMouseEnter(EventArgs e)
     {
         base.OnMouseEnter(e);
-        _isHovered = true;
-        Invalidate();
+        _hover.Set(true);
     }
 
     protected override void OnMouseLeave(EventArgs e)
     {
         base.OnMouseLeave(e);
-        _isHovered = false;
-        Invalidate();
+        _hover.Set(false);
     }
 }
