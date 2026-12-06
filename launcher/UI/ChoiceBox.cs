@@ -190,7 +190,6 @@ internal sealed class ChoiceBox : Control
     {
         private readonly IReadOnlyList<string> _items;
         private readonly int _selectedIndex;
-        private readonly Font _selectedFont;
         private readonly int _rowHeight;
         private int _hotIndex;
 
@@ -203,7 +202,6 @@ internal sealed class ChoiceBox : Control
             _items = items;
             _selectedIndex = _hotIndex = selectedIndex;
             Font = font;
-            _selectedFont = new Font(Theme.SemiBoldFont.FontFamily, font.Size);
             _rowHeight = Theme.MenuRowHeight(font);
             Size = new Size(width, _rowHeight * items.Count + 2 * EdgePadding);
             Cursor = Cursors.Hand;
@@ -222,9 +220,12 @@ internal sealed class ChoiceBox : Control
                 if (index == _hotIndex)
                     Theme.FillHighlight(e.Graphics, Rectangle.Inflate(row, -EdgePadding, 0));
 
-                // The list sits 1px in, inside its border.
-                var text = row with { X = TextInset - 1, Width = row.Width - TextInset };
-                TextRenderer.DrawText(e.Graphics, _items[index], index == _selectedIndex ? _selectedFont : Font, text, Theme.Text, TextFlags);
+                // The list sits 1px in, inside its border, and the chosen row's tick sits under the box's chevron.
+                var check = Width + 1 - ArrowWidth / 2f + Theme.CheckSize / 2f;
+                var text = row with { X = TextInset - 1, Width = (int)check - Theme.CheckSize - TextInset };
+                TextRenderer.DrawText(e.Graphics, _items[index], Font, text, Theme.Text, TextFlags);
+                if (index == _selectedIndex)
+                    Theme.DrawCheck(e.Graphics, check, row.Y + row.Height / 2f);
             }
         }
 
@@ -259,13 +260,6 @@ internal sealed class ChoiceBox : Control
                     Picked?.Invoke(_hotIndex);
                     break;
             }
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing)
-                _selectedFont.Dispose();
-            base.Dispose(disposing);
         }
 
         private Rectangle RowBounds(int index) => new(0, EdgePadding + index * _rowHeight, Width, _rowHeight);

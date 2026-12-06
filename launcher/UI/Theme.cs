@@ -109,13 +109,37 @@ internal static class Theme
             item.AutoSize = false;
             item.Height = MenuRowHeight(item.Font);
         }
+        // With room between its line and a highlighted row.
+        foreach (var separator in menu.Items.OfType<ToolStripSeparator>())
+        {
+            separator.AutoSize = false;
+            separator.Height = Ui.Px(9);
+        }
         var room = Math.Max(0, MenuHighlightInset - menu.Padding.Top);
         menu.Items[0].Margin = menu.Items[0].Margin with { Top = room };
         menu.Items[^1].Margin = menu.Items[^1].Margin with { Bottom = room };
         menu.AutoSize = true;
         var height = menu.GetPreferredSize(Size.Empty).Height;
         menu.AutoSize = false;
-        menu.Size = new Size(widest + 2 * MenuTextInset, height);
+        var checks = menu.Items.OfType<ToolStripMenuItem>().Any(item => item.Checked) ? CheckSize + MenuTextInset : 0;
+        menu.Size = new Size(widest + 2 * MenuTextInset + checks, height);
+        // Its items paint only within themselves, so they span it for their highlight.
+        foreach (ToolStripItem item in menu.Items)
+            item.Width = menu.Width;
+    }
+
+    /// <summary>The width of the tick that marks the chosen row of a menu or drop-down list.</summary>
+    public static int CheckSize => Ui.Px(10);
+
+    /// <summary>The tick marking a menu or list's chosen row, ending at <paramref name="right"/>.</summary>
+    public static void DrawCheck(Graphics graphics, float right, float centerY)
+    {
+        float size = CheckSize;
+        var box = new RectangleF(right - size, centerY - size / 2, size, size);
+        DrawStroke(graphics, Text,
+            new PointF(box.X + box.Width * 0.1f, box.Y + box.Height * 0.55f),
+            new PointF(box.X + box.Width * 0.38f, box.Y + box.Height * 0.8f),
+            new PointF(box.X + box.Width * 0.9f, box.Y + box.Height * 0.2f));
     }
 
     /// <summary>A menu bar's item in the app's font, with even room either side of its text.</summary>
@@ -374,6 +398,10 @@ internal static class Theme
             var left = e.ToolStrip is ToolStripDropDownMenu ? MenuTextInset - e.Item.Bounds.X : BarTextInset;
             var row = new Rectangle(left, 0, e.Item.Width, e.Item.Height);
             TextRenderer.DrawText(e.Graphics, e.Text, e.TextFont, row, e.TextColor, flags);
+
+            // Drawn here, as a menu without an image column has nowhere for its own.
+            if (e.ToolStrip is ToolStripDropDownMenu && e.Item is ToolStripMenuItem { Checked: true })
+                DrawCheck(e.Graphics, e.ToolStrip.Width - MenuTextInset - e.Item.Bounds.X, e.Item.Height / 2f);
         }
 
         protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)

@@ -110,11 +110,14 @@ internal sealed class SettingsForm : ToolWindow
     private void ShowGameLocation()
     {
         var found = GameLocator.IsGameExecutable(_settings.GamePath);
-        _gameLocation.Text = found ? Ui.CompactPath(_settings.GamePath, _gameLocation.Font, GameLocationWidth) : "Detected when you start the game";
+        _gameLocation.Text = found ? Ui.CompactPath(GameFolder(_settings.GamePath), _gameLocation.Font, GameLocationWidth) : "Detected when you start the game";
         Tips.SetToolTip(_gameLocation, found ? _settings.GamePath : null);
     }
 
-    // Offers the installs found, current one in bold, under the path; with none found, goes straight to browsing.
+    // The game's folder, as its executable's name never changes.
+    private static string GameFolder(string path) => Path.GetDirectoryName(path) ?? path;
+
+    // Offers the installs found, the current one ticked, under the path; with none found, goes straight to browsing.
     private void ChangeGameLocation()
     {
         var installs = GameLocator.FindInstallations();
@@ -124,19 +127,17 @@ internal sealed class SettingsForm : ToolWindow
             return;
         }
 
-        var menu = Ui.ContextMenu([
-            .. installs.Select(path =>
-            {
-                var text = Ui.CompactPath(path, Control.DefaultFont, Ui.Px(420)).Replace("&", "&&"); // & marks a shortcut key in menus
-                var item = Ui.MenuItem(text, () => SetGameLocation(path));
-                item.ToolTipText = path;
-                if (path.Equals(_settings.GamePath, StringComparison.OrdinalIgnoreCase))
-                    item.Font = Theme.SemiBoldFont;
-                return item;
-            }),
-            new ToolStripSeparator(),
-            Ui.MenuItem("Browse…", BrowseForGame),
-        ]);
+        var menu = Ui.ContextMenu();
+        foreach (var path in installs)
+        {
+            var text = Ui.CompactPath(GameFolder(path), Control.DefaultFont, GameLocationWidth).Replace("&", "&&"); // & marks a shortcut key in menus
+            var item = Ui.MenuItem(text, () => SetGameLocation(path));
+            item.ToolTipText = path;
+            item.Checked = path.Equals(_settings.GamePath, StringComparison.OrdinalIgnoreCase);
+            menu.Items.Add(item);
+        }
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(Ui.MenuItem("Browse…", BrowseForGame));
         menu.ShowItemToolTips = true;
         menu.Closed += (_, _) => BeginInvoke(menu.Dispose);
         // With its text in line with the path's.
