@@ -268,8 +268,8 @@ internal static class Theme
     {
         // Sentences wrap; a path stays on one line, as it would break mid-name.
         static TextFormatFlags Flags(string? text) =>
-            TextFormatFlags.NoPrefix | (Path.IsPathFullyQualified(text ?? "") ? TextFormatFlags.SingleLine : TextFormatFlags.WordBreak);
-        var padding = new Size(Ui.Px(8), Ui.Px(5));
+            TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | (Path.IsPathFullyQualified(text ?? "") ? TextFormatFlags.SingleLine : TextFormatFlags.WordBreak);
+        var padding = new Size(Ui.Px(10), Ui.Px(5));
         var maxWidth = Ui.Px(320);
 
         tips.OwnerDraw = true;
