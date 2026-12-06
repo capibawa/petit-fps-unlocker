@@ -29,9 +29,9 @@ Delete `PetitFpsUnlocker.exe` and the folder `%LOCALAPPDATA%\PetitFpsUnlocker`. 
 
 ## Is it safe?
 
-Like the [Genshin FPS Unlock](https://github.com/34736384/genshin-fps-unlock) tool, this unlocker modifies the game's memory, which breaks HoYoverse's terms of service. That approach has been around for years without apparent widespread anti-cheat enforcement, but there's no guarantee Petit Planet's anti-cheat will treat it the same way once it's active.
+Like the [Genshin FPS Unlock](https://github.com/34736384/genshin-fps-unlock) tool, this unlocker modifies the game's memory, which breaks HoYoverse's terms of service.
 
-Petit Planet ships two kernel anti-cheat drivers (`HoYoKProtect.sys` and `KProtect.sys`), but in game version 1.0.0 neither is loaded while the game runs.
+Petit Planet ships two kernel anti-cheat drivers (`HoYoKProtect.sys` and `KProtect.sys`), but in game version 1.0.0 neither is loaded while the game runs. Unlockers like this have also been around for years without apparent widespread enforcement. Still, there's no guarantee Petit Planet's anti-cheat will treat this one the same way once it's active.
 
 ## Gallery
 
