@@ -1,0 +1,35 @@
+#include <winres.h>
+
+// VER_MAJOR, VER_MINOR and VER_PATCH come from launcher.csproj's <Version> (see stub.vcxproj).
+#define STR_(x) #x
+#define STR(x) STR_(x)
+#define VER_STRING STR(VER_MAJOR) "." STR(VER_MINOR) "." STR(VER_PATCH)
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION VER_MAJOR, VER_MINOR, VER_PATCH, 0
+ PRODUCTVERSION VER_MAJOR, VER_MINOR, VER_PATCH, 0
+ FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+ FILEFLAGS 0
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_DLL
+ FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "capibawa"
+            VALUE "FileDescription", "Petit FPS Unlocker frame rate stub"
+            VALUE "FileVersion", VER_STRING
+            VALUE "InternalName", "petit_fps_unlocker"
+            VALUE "LegalCopyright", "Copyright (c) 2026 capibawa"
+            VALUE "OriginalFilename", "petit_fps_unlocker.dll"
+            VALUE "ProductName", "Petit FPS Unlocker"
+            VALUE "ProductVersion", VER_STRING
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

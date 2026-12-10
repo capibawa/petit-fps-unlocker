@@ -28,16 +28,26 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: PetitFpsUnlocker
           path: dist
 
+      # Lets anyone confirm the exe was built here from this repo's source.
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/PetitFpsUnlocker.exe
+
       # The updater looks for an asset named exactly PetitFpsUnlocker.exe.
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          hash=$(sha256sum dist/PetitFpsUnlocker.exe | cut -d' ' -f1)
           gh release create "$GITHUB_REF_NAME" dist/PetitFpsUnlocker.exe \
-            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --verify-tag \
+            --notes "SHA-256: \`$hash\`" --generate-notes

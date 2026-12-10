@@ -36,6 +36,8 @@
     <!-- Overridable so build.ps1 can keep intermediates on a short path (MAX_PATH). -->
     <OutDir Condition="'$(StubOutDir)'!=''">$(StubOutDir)\</OutDir>
     <IntDir Condition="'$(StubIntDir)'!=''">$(StubIntDir)\</IntDir>
+    <!-- One version for both parts: taken from the launcher's project. -->
+    <AppVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\launcher\launcher.csproj')), '&lt;Version&gt;([^&lt;]+)&lt;/Version&gt;').Groups[1].Value)</AppVersion>
   </PropertyGroup>
 
   <ItemDefinitionGroup>
@@ -57,6 +59,9 @@
       <EnableCOMDATFolding Condition="'$(Configuration)'=='Release'">true</EnableCOMDATFolding>
       <OptimizeReferences Condition="'$(Configuration)'=='Release'">true</OptimizeReferences>
     </Link>
+    <ResourceCompile>
+      <PreprocessorDefinitions>VER_MAJOR=$(AppVersion.Split('.')[0]);VER_MINOR=$(AppVersion.Split('.')[1]);VER_PATCH=$(AppVersion.Split('.')[2]);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ResourceCompile>
   </ItemDefinitionGroup>
 
   <ItemGroup>
@@ -68,6 +73,9 @@
     <ClInclude Include="src\memory.h" />
     <ClInclude Include="src\shared_state.h" />
     <ClInclude Include="src\unity_frame_control.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="src\version.rc" />
   </ItemGroup>
 
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

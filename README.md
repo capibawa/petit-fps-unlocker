@@ -34,6 +34,20 @@ This modifies the game's memory, like the [Genshin FPS Unlock](https://github.co
 
 Petit Planet ships with two kernel anti-cheat drivers (`HoYoKProtect.sys` and `KProtect.sys`), but as of game version 1.0.0 neither one is loaded while you play. Tools like this have also been around for years without much sign of bans, but there are no guarantees.
 
+### My antivirus flagged it
+
+Some antivirus programs flag the unlocker as a trojan. It does the same things real malware does: it writes a DLL to `%LOCALAPPDATA%\PetitFpsUnlocker`, loads it into another process and changes that process's memory. It also isn't signed. That's enough for heuristic scanners, even though all it changes is the frame rate.
+
+You don't have to take that on trust. All the source is here, and every release is built by [GitHub Actions](https://github.com/capibawa/petit-fps-unlocker/actions/workflows/release.yml) from a tagged commit. Releases after v1.2.0 list the exe's SHA-256 in their notes, so you can compare it against `Get-FileHash PetitFpsUnlocker.exe`. They also carry a build attestation, which you can check with the [GitHub CLI](https://cli.github.com/):
+
+```powershell
+gh attestation verify PetitFpsUnlocker.exe -R capibawa/petit-fps-unlocker
+```
+
+Or build it yourself (see [Building](#building)).
+
+If your antivirus flags it, please [open an issue](https://github.com/capibawa/petit-fps-unlocker/issues) and say which antivirus it is and the name of the detection. That's what's needed to report the false positive to the vendor.
+
 ## Gallery
 
 There are six themes to pick from in **Settings**:

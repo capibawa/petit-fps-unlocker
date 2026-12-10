@@ -5,12 +5,8 @@
 #include "shared_state.h"
 #include "unity_frame_control.h"
 
-#pragma comment(lib, "ntdll.lib")
-EXTERN_C LONG NTAPI LdrAddRefDll(ULONG flags, PVOID base_address);
-
 namespace
 {
-	constexpr ULONG ldr_addref_dll_pin = 1;
 	constexpr DWORD tick_ms = 62;
 	constexpr int32_t unity_unlimited_fps = -1; // Unity's targetFrameRate for no cap
 
@@ -73,7 +69,8 @@ namespace
 			return 0;
 
 		// Stay loaded after the launcher removes its hook.
-		LdrAddRefDll(ldr_addref_dll_pin, self);
+		HMODULE pinned;
+		GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, static_cast<LPCWSTR>(self), &pinned);
 
 		const std::unique_ptr<void, handle_closer> mapping(OpenFileMappingA(FILE_MAP_ALL_ACCESS, FALSE, shared_state::name));
 		const std::unique_ptr<void, view_unmapper> view(mapping ? MapViewOfFile(mapping.get(), FILE_MAP_ALL_ACCESS, 0, 0, sizeof(shared_state::layout)) : nullptr);
