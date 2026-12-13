@@ -6,8 +6,8 @@ namespace PetitFpsUnlocker.Settings;
 
 internal sealed class AppSettings
 {
-    public const int MinFps = SharedState.MinFps;
-    public const int MaxFps = SharedState.MaxFps;
+    public const int MinFps = 10;
+    public const int MaxFps = 1000;
     public const int MinResolution = 200;
     public const int MaxResolutionWidth = 7680;
     public const int MaxResolutionHeight = 4320;

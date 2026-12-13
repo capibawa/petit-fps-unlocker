@@ -1,6 +1,6 @@
 namespace PetitFpsUnlocker.Game;
 
-/// <summary>What the launcher asks the stub to apply.</summary>
+/// <summary>What to apply to the game.</summary>
 /// <param name="TargetFps">Frames per second, or null for no cap.</param>
 /// <param name="DisableVSync">Keep VSync off, so the frame rate can go above the monitor's refresh rate.</param>
 /// <param name="LimitBackgroundFps">Drop to <paramref name="BackgroundFps"/> while the game is not the active window.</param>

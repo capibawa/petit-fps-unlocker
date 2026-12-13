@@ -27,13 +27,7 @@
     <ApplicationManifest>Resources\app.manifest</ApplicationManifest>
   </PropertyGroup>
 
-  <!-- The native stub is built separately (see build.ps1) and embedded here. -->
-  <PropertyGroup>
-    <StubPath Condition="'$(StubPath)'==''">$(MSBuildThisFileDirectory)..\build\stub\petit_fps_unlocker.dll</StubPath>
-  </PropertyGroup>
-
   <ItemGroup>
-    <EmbeddedResource Include="$(StubPath)" LogicalName="petit_fps_unlocker.dll" />
     <!-- Also embedded whole: the exe's own icon resource only yields one size at a time. -->
     <EmbeddedResource Include="Resources\icon.ico" LogicalName="icon.ico" />
     <!-- Nunito (Latin subset, from Fontsource), under the SIL Open Font License, which travels with it. -->
@@ -42,9 +36,5 @@
     <EmbeddedResource Include="Resources\Fonts\Nunito-Bold.ttf" LogicalName="Nunito-Bold.ttf" />
     <EmbeddedResource Include="Resources\Fonts\OFL.txt" LogicalName="Nunito-OFL.txt" />
   </ItemGroup>
-
-  <Target Name="RequireStub" BeforeTargets="PrepareForBuild" Condition="!Exists('$(StubPath)')">
-    <Error Text="petit_fps_unlocker.dll not found at '$(StubPath)'. Run build.ps1, or pass -p:StubPath=..." />
-  </Target>
 
 </Project>

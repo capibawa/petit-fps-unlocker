@@ -1,29 +1,18 @@
 using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 
 namespace PetitFpsUnlocker.Interop;
 
 internal static partial class NativeMethods
 {
-    // Hooks and messages
-    public const int WH_GETMESSAGE = 3;
-    public const uint WM_NULL = 0;
-
-    [LibraryImport("user32.dll", SetLastError = true)]
-    public static partial nint SetWindowsHookExW(int idHook, nint lpfn, nint hmod, uint dwThreadId);
-
-    [LibraryImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    public static partial bool UnhookWindowsHookEx(nint hhk);
-
-    [LibraryImport("user32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    public static partial bool PostThreadMessageW(uint idThread, uint msg, nint wParam, nint lParam);
-
     // Windows. The enumerators take a managed callback, which only DllImport can marshal.
     private delegate bool EnumWindowsProc(nint hwnd, nint lParam);
 
     [LibraryImport("user32.dll")]
-    public static partial uint GetWindowThreadProcessId(nint hwnd, out uint processId);
+    private static partial uint GetWindowThreadProcessId(nint hwnd, out uint processId);
+
+    [LibraryImport("user32.dll")]
+    private static partial nint GetForegroundWindow();
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -133,6 +122,9 @@ internal static partial class NativeMethods
         UpdateLayeredWindow(hwnd, 0, 0, 0, 0, 0, 0, new BlendFunction(opacity), ULW_ALPHA);
 
     // Processes and threads
+    private const uint PROCESS_VM_OPERATION = 0x0008;
+    private const uint PROCESS_VM_READ = 0x0010;
+    private const uint PROCESS_VM_WRITE = 0x0020;
     private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
@@ -141,6 +133,18 @@ internal static partial class NativeMethods
     [LibraryImport("kernel32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool CloseHandle(nint handle);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool ReadProcessMemory(SafeProcessHandle process, nint address, Span<byte> buffer, nuint size, out nuint read);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool WriteProcessMemory(SafeProcessHandle process, nint address, in int value, nuint size, out nuint written);
+
+    /// <summary>Opens a process to read and write its memory. The handle is invalid on failure.</summary>
+    public static SafeProcessHandle OpenProcessMemory(int processId) =>
+        new(OpenProcess(PROCESS_VM_OPERATION | PROCESS_VM_READ | PROCESS_VM_WRITE, false, (uint)processId), ownsHandle: true);
 
     [LibraryImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -179,6 +183,13 @@ internal static partial class NativeMethods
     /// <summary>Waits for the desktop's next frame to be composed. Returns an HRESULT, negative if it couldn't wait.</summary>
     [LibraryImport("dwmapi.dll")]
     public static partial int DwmFlush();
+
+    /// <summary>Whether the active window belongs to the process.</summary>
+    public static bool IsInForeground(int processId)
+    {
+        GetWindowThreadProcessId(GetForegroundWindow(), out var pid);
+        return pid == processId;
+    }
 
     public static nint FindVisibleWindow(int processId, string className)
     {

@@ -4,7 +4,7 @@
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
-        <!-- PetitPlanet.exe runs elevated; a window hook can only reach it from an elevated process. -->
+        <!-- PetitPlanet.exe runs elevated; only an elevated process can write to its memory. -->
         <requestedExecutionLevel level="requireAdministrator" uiAccess="false" />
       </requestedPrivileges>
     </security>

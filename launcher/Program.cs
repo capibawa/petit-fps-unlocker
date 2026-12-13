@@ -31,6 +31,8 @@ internal static class Program
             return;
         }
 
+        LegacyStub.DeleteFiles();
+
         ApplicationConfiguration.Initialize();
         Theme.Apply();
 

@@ -179,6 +179,7 @@ internal sealed class MainForm : ToolWindow
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
         _shutdown.Cancel();
+        _session.RestoreGame();
         _tray.Icon?.Dispose();
         _tray.Dispose();
         SaveSettings(_settings);

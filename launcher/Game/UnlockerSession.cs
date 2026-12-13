@@ -5,8 +5,7 @@ using PetitFpsUnlocker.Settings;
 namespace PetitFpsUnlocker.Game;
 
 /// <summary>
-/// Watches for the game, injects the stub into each run of it, and keeps the stub in sync with
-/// <see cref="AppSettings"/> until the game exits.
+/// Watches for the game and keeps <see cref="AppSettings"/> applied to each run of it until it exits.
 /// </summary>
 internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionStatus> status)
 {
@@ -14,6 +13,7 @@ internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionSta
     private static readonly TimeSpan SyncInterval = TimeSpan.FromMilliseconds(62);
 
     private SessionStatus? _lastStatus;
+    private UnityFrameControl? _control;
 
     /// <summary>Raised when the game is found running, however it was started.</summary>
     public event Action? GameFound;
@@ -23,37 +23,49 @@ internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionSta
     /// <summary>Runs until cancelled. Events are raised on the thread that awaits this.</summary>
     public async Task RunAsync(CancellationToken cancellation)
     {
-        using var shared = new SharedState();
-
         while (true)
         {
             Report(SessionState.Waiting, "Waiting for the game…");
             using var game = await WaitForGameAsync(cancellation);
             GameFound?.Invoke();
 
-            if (await EnsureStubAsync(game, shared, cancellation))
+            _control = await AttachAsync(game, cancellation);
+            if (_control is not null)
             {
                 while (!game.HasExited)
                 {
-                    Sync(shared);
+                    Sync(game, _control);
                     await Task.Delay(SyncInterval, cancellation);
                 }
+                _control.Dispose();
+                _control = null;
             }
             else
             {
                 await game.WaitForExitAsync(cancellation);
             }
 
-            shared.ForgetStub();
             GameExited?.Invoke();
         }
     }
 
-    private void Sync(SharedState shared)
+    /// <summary>Gives the game its own frame rate and VSync back. Call after cancelling <see cref="RunAsync"/>.</summary>
+    public void RestoreGame()
+    {
+        _control?.Restore();
+        _control?.Dispose();
+        _control = null;
+    }
+
+    private void Sync(Process game, UnityFrameControl control)
     {
         var request = settings.FrameRateRequest;
-        shared.Publish(request);
-        Report(SessionState.Active, request.TargetFps is { } fps ? $"Active: {fps} FPS" : "Active: unlimited FPS");
+        var inBackground = request.LimitBackgroundFps && !NativeMethods.IsInForeground(game.Id);
+
+        if (control.Apply(inBackground ? request.BackgroundFps : request.TargetFps, request.DisableVSync))
+            Report(SessionState.Active, request.TargetFps is { } fps ? $"Active: {fps} FPS" : "Active: unlimited FPS");
+        else if (!game.HasExited)
+            Report(SessionState.Error, "Error: the frame rate could not be written.");
     }
 
     private static async Task<Process> WaitForGameAsync(CancellationToken cancellation)
@@ -67,49 +79,42 @@ internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionSta
         }
     }
 
-    /// <summary>Gets the stub running in <paramref name="game"/>, reusing one that is already loaded. Reports why on failure.</summary>
-    private async Task<bool> EnsureStubAsync(Process game, SharedState shared, CancellationToken cancellation)
+    /// <summary>Null, having reported why, if it can't attach.</summary>
+    private async Task<UnityFrameControl?> AttachAsync(Process game, CancellationToken cancellation)
     {
-        if (shared.IsStubReady)
-            return true;
+        if (LegacyStub.IsLoaded())
+        {
+            Report(SessionState.Error, "Restart the game to finish updating the unlocker.");
+            return null;
+        }
 
         Report(SessionState.Waiting, "Waiting for the game window…");
-        var window = await WaitForGameWindowAsync(game, cancellation);
-        if (window == 0)
-            return false;
+        if (!await WaitForGameWindowAsync(game, cancellation))
+            return null;
 
         Report(SessionState.Waiting, "Attaching…");
-
-        StubStatus result;
         try
         {
-            result = await shared.AttachAsync(game, () => StubInjector.Inject(window), cancellation);
+            return await Task.Run(() => UnityFrameControl.Attach(game), cancellation);
         }
-        catch (StubInjectionException e)
+        catch (GameAttachException e)
         {
             Report(SessionState.Error, $"Error: {e.Message}");
-            return false;
+            return null;
         }
-
-        if (result == StubStatus.Ready)
-            return true;
-
-        Report(SessionState.Error, $"Error: {result.Describe()}");
-        return false;
     }
 
-    /// <summary>The Unity window once it is visible, or 0 if the game exits first.</summary>
-    private static async Task<nint> WaitForGameWindowAsync(Process game, CancellationToken cancellation)
+    /// <summary>False if the game exits before its window is visible.</summary>
+    private static async Task<bool> WaitForGameWindowAsync(Process game, CancellationToken cancellation)
     {
         while (!game.HasExited)
         {
-            var window = NativeMethods.FindVisibleWindow(game.Id, "UnityWndClass");
-            if (window != 0)
-                return window;
+            if (NativeMethods.FindVisibleWindow(game.Id, "UnityWndClass") != 0)
+                return true;
 
             await Task.Delay(PollInterval, cancellation);
         }
-        return 0;
+        return false;
     }
 
     // The sync loop runs 16 times a second; only tell the UI about changes.
