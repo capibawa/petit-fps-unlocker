@@ -42,12 +42,13 @@ jobs:
         with:
           subject-path: dist/PetitFpsUnlocker.exe
 
+      # A draft, so the exe can be checked by antivirus vendors before it is published.
       # The updater looks for an asset named exactly PetitFpsUnlocker.exe.
-      - name: Create release
+      - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           hash=$(sha256sum dist/PetitFpsUnlocker.exe | cut -d' ' -f1)
           gh release create "$GITHUB_REF_NAME" dist/PetitFpsUnlocker.exe \
-            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --verify-tag \
+            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --verify-tag --draft \
             --notes "SHA-256: \`$hash\`" --generate-notes
