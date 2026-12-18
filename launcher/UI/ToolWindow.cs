@@ -77,9 +77,10 @@ internal abstract class ToolWindow : Form
     protected FlowLayoutPanel AppHeader(Icon icon, string title, string subtitle)
     {
         var size = Ui.Px(48);
+        using var sized = new Icon(icon, size, size);
         var picture = new PictureBox
         {
-            Image = new Icon(icon, size, size).ToBitmap(),
+            Image = sized.ToBitmap(),
             Size = new Size(size, size),
             SizeMode = PictureBoxSizeMode.Zoom,
             Margin = new Padding(0, 0, Ui.Px(12), 0),
