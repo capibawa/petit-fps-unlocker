@@ -11,7 +11,7 @@ internal abstract class ToolWindow : Form
     {
         Text = title;
         Theme.StyleWindow(this);
-        Theme.Style(Tips);
+        ToolTipStyle.Apply(Tips);
         AutoSize = true;
         AutoSizeMode = AutoSizeMode.GrowAndShrink;
         MaximizeBox = false;

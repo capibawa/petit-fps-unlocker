@@ -149,7 +149,7 @@ internal sealed class SettingsForm : ToolWindow
             item.MouseHover += (_, _) =>
             {
                 Tips.SetToolTip(menu, path);
-                Tips.Show(path, menu, Theme.MenuTextInset - Ui.Px(8), item.Bounds.Bottom + Ui.Px(2));
+                Tips.Show(path, menu, MenuStyle.TextInset - Ui.Px(8), item.Bounds.Bottom + Ui.Px(2));
             };
             item.MouseLeave += (_, _) =>
             {
@@ -167,7 +167,7 @@ internal sealed class SettingsForm : ToolWindow
             BeginInvoke(menu.Dispose);
         };
         // With its text in line with the path's.
-        menu.Show(_gameLocation, new Point(-Theme.MenuTextInset, _gameLocation.Height + Ui.Px(4)));
+        menu.Show(_gameLocation, new Point(-MenuStyle.TextInset, _gameLocation.Height + Ui.Px(4)));
     }
 
     private void BrowseForGame()

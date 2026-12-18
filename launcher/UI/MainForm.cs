@@ -100,7 +100,7 @@ internal sealed class MainForm : ToolWindow
             Ui.MenuItem("About", ShowAbout)) } };
         // With its text in line with the window's left edge.
         var contentLeft = layout.Padding.Left + heading.Margin.Left;
-        menu.Padding = menu.Padding with { Left = contentLeft - menu.Items[0].Margin.Left - Theme.BarTextInset };
+        menu.Padding = menu.Padding with { Left = contentLeft - menu.Items[0].Margin.Left - MenuStyle.BarTextInset };
         Controls.Add(menu);
         MainMenuStrip = menu;
 

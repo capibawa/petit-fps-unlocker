@@ -136,7 +136,7 @@ internal sealed class ChoiceBox : Control
     {
         var list = new ChoiceList(_items, _selectedIndex, Font, Width - 2);
         var menu = new ToolStripDropDown { Padding = new Padding(1) };
-        Theme.Style(menu);
+        MenuStyle.Apply(menu);
         menu.Items.Add(new ToolStripControlHost(list) { AutoSize = false, Size = list.Size, Margin = Padding.Empty, Padding = Padding.Empty });
 
         list.Picked += index =>
@@ -189,7 +189,7 @@ internal sealed class ChoiceBox : Control
         private readonly int _rowHeight;
         private int _hotIndex;
 
-        private static int EdgePadding => Theme.MenuEdge;
+        private static int EdgePadding => MenuStyle.Edge;
 
         public ChoiceList(IReadOnlyList<string> items, int selectedIndex, Font font, int width)
         {
@@ -198,7 +198,7 @@ internal sealed class ChoiceBox : Control
             _items = items;
             _selectedIndex = _hotIndex = selectedIndex;
             Font = font;
-            _rowHeight = Theme.MenuRowHeight(font);
+            _rowHeight = MenuStyle.RowHeight(font);
             Size = new Size(width, _rowHeight * items.Count + 2 * EdgePadding);
             Cursor = Cursors.Hand;
         }
@@ -209,7 +209,7 @@ internal sealed class ChoiceBox : Control
         {
             e.Graphics.Clear(Theme.Surface);
             // The drop-down's corners, which this list covers; it sits 1px in.
-            Theme.DrawMenuBorder(e.Graphics, new RectangleF(-1, -1, Width + 2, Height + 2));
+            MenuStyle.DrawBorder(e.Graphics, new RectangleF(-1, -1, Width + 2, Height + 2));
             for (var index = 0; index < _items.Count; index++)
             {
                 var row = RowBounds(index);
@@ -217,11 +217,11 @@ internal sealed class ChoiceBox : Control
                     Theme.FillHighlight(e.Graphics, Rectangle.Inflate(row, -EdgePadding, 0));
 
                 // The list sits 1px in, inside its border, and the chosen row's tick sits under the box's chevron.
-                var check = Width + 1 - ArrowWidth / 2f + Theme.CheckSize / 2f;
-                var text = row with { X = TextInset - 1, Width = (int)check - Theme.CheckSize - TextInset };
+                var check = Width + 1 - ArrowWidth / 2f + MenuStyle.CheckSize / 2f;
+                var text = row with { X = TextInset - 1, Width = (int)check - MenuStyle.CheckSize - TextInset };
                 TextRenderer.DrawText(e.Graphics, _items[index], Font, text, Theme.Text, TextFlags);
                 if (index == _selectedIndex)
-                    Theme.DrawCheck(e.Graphics, check, row.Y + row.Height / 2f);
+                    MenuStyle.DrawCheck(e.Graphics, check, row.Y + row.Height / 2f);
             }
         }
 

@@ -176,9 +176,9 @@ internal static class Ui
     public static ToolStripMenuItem Menu(string text, params ToolStripItem[] items)
     {
         var menu = new ToolStripMenuItem(text);
-        Theme.StyleBarItem(menu);
+        MenuStyle.StyleBarItem(menu);
         ((ToolStripDropDownMenu)menu.DropDown).ShowImageMargin = false;
-        Theme.Style(menu.DropDown);
+        MenuStyle.Apply(menu.DropDown);
         menu.DropDownItems.AddRange(items);
         return menu;
     }
@@ -192,7 +192,7 @@ internal static class Ui
     private static ContextMenuStrip NewContextMenu(bool animate, ToolStripItem[] items)
     {
         var menu = new ContextMenuStrip { ShowImageMargin = false };
-        Theme.Style(menu, animate);
+        MenuStyle.Apply(menu, animate);
         menu.Items.AddRange(items);
         return menu;
     }
