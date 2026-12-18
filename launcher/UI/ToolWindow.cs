@@ -152,7 +152,7 @@ internal abstract class ToolWindow : Form
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(this, $"Could not save settings:\n{e.Message}", Application.ProductName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageDialog.Inform(this, "Couldn't save settings", e.Message);
         }
     }
 

@@ -5,7 +5,7 @@ namespace PetitFpsUnlocker.UI;
 internal static class GameFilePicker
 {
     /// <summary>Asks for the game's executable until the user picks a real install or cancels.</summary>
-    public static string? Pick(IWin32Window owner)
+    public static string? Pick(Form owner)
     {
         using var dialog = new OpenFileDialog
         {
@@ -19,8 +19,7 @@ internal static class GameFilePicker
             if (GameLocator.IsGameExecutable(dialog.FileName))
                 return dialog.FileName;
 
-            MessageBox.Show(owner, $"That isn't a Petit Planet install.\nSelect {GameLocator.ExecutableName} inside the game folder.",
-                Application.ProductName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageDialog.Inform(owner, "That isn't a Petit Planet install", $"Select {GameLocator.ExecutableName} inside the game folder.");
         }
         return null;
     }

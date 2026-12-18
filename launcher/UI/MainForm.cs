@@ -265,7 +265,7 @@ internal sealed class MainForm : ToolWindow
 
         if (GameLocator.IsGameRunning())
         {
-            MessageBox.Show(this, "The game is already running.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageDialog.Inform(this, "The game is already running", "The unlocker finds it on its own, so there's no need to start it again.");
             return;
         }
 
@@ -278,7 +278,7 @@ internal sealed class MainForm : ToolWindow
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException)
         {
-            MessageBox.Show(this, $"Could not start the game:\n{e.Message}", Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageDialog.Inform(this, "Couldn't start the game", e.Message);
         }
     }
 
