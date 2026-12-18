@@ -20,7 +20,7 @@ internal sealed class RoundedCheckBox : CheckBox
         AutoSize = true;
         Cursor = Cursors.Hand;
         _check = new Transition(this, FillMs, easing: Easing.Linear);
-        _hover = new Transition(this);
+        _hover = Transition.Hover(this);
     }
 
     private static int BoxSize => Ui.Px(16);
@@ -92,17 +92,5 @@ internal sealed class RoundedCheckBox : CheckBox
     {
         base.OnCheckedChanged(e);
         _check.Set(Checked);
-    }
-
-    protected override void OnMouseEnter(EventArgs e)
-    {
-        base.OnMouseEnter(e);
-        _hover.Set(true);
-    }
-
-    protected override void OnMouseLeave(EventArgs e)
-    {
-        base.OnMouseLeave(e);
-        _hover.Set(false);
     }
 }

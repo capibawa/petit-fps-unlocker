@@ -37,7 +37,7 @@ internal sealed class GitHubLink : Control
         TabStop = true;
         AccessibleName = accessibleName;
         AccessibleRole = AccessibleRole.Link;
-        _hover = new Transition(this);
+        _hover = Transition.Hover(this);
     }
 
     protected override void OnPaint(PaintEventArgs e)
@@ -89,17 +89,5 @@ internal sealed class GitHubLink : Control
     {
         base.OnLostFocus(e);
         Invalidate();
-    }
-
-    protected override void OnMouseEnter(EventArgs e)
-    {
-        base.OnMouseEnter(e);
-        _hover.Set(true);
-    }
-
-    protected override void OnMouseLeave(EventArgs e)
-    {
-        base.OnMouseLeave(e);
-        _hover.Set(false);
     }
 }

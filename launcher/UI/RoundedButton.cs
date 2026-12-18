@@ -17,7 +17,7 @@ internal sealed class RoundedButton : Button
         FlatStyle = FlatStyle.Flat; // sized without the 3D border's extra room
         Font = Theme.SemiBoldFont;
         Cursor = Cursors.Hand;
-        _hover = new Transition(this);
+        _hover = Transition.Hover(this);
         // Quicker than hovering, so a click shows at once.
         _press = new Transition(this, 100, easing: Easing.Out);
     }
@@ -81,18 +81,6 @@ internal sealed class RoundedButton : Button
     {
         base.OnEnabledChanged(e);
         _press.Jump(false);
-    }
-
-    protected override void OnMouseEnter(EventArgs e)
-    {
-        base.OnMouseEnter(e);
-        _hover.Set(true);
-    }
-
-    protected override void OnMouseLeave(EventArgs e)
-    {
-        base.OnMouseLeave(e);
-        _hover.Set(false);
     }
 
     protected override void OnMouseDown(MouseEventArgs e)

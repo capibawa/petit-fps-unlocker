@@ -26,6 +26,15 @@ internal sealed class Transition
         owner.Disposed += (_, _) => FrameClock.Stop(this);
     }
 
+    /// <summary>One that eases towards 1 while the mouse is over <paramref name="control"/>.</summary>
+    public static Transition Hover(Control control)
+    {
+        var hover = new Transition(control);
+        control.MouseEnter += (_, _) => hover.Set(true);
+        control.MouseLeave += (_, _) => hover.Set(false);
+        return hover;
+    }
+
     public float Value { get; private set; }
 
     /// <summary>The colour <see cref="Value"/> of the way from <paramref name="from"/> to <paramref name="to"/>.</summary>

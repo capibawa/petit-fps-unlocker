@@ -17,7 +17,7 @@ internal sealed class ToggleSwitch : CheckBox
         Cursor = Cursors.Hand;
         _slide = new Transition(this, 300, easing: Easing.OutFluid);
         _color = new Transition(this, 250);
-        _hover = new Transition(this);
+        _hover = Transition.Hover(this);
     }
 
     protected override void OnPaint(PaintEventArgs e)
@@ -43,17 +43,5 @@ internal sealed class ToggleSwitch : CheckBox
         base.OnCheckedChanged(e);
         _slide.Set(Checked);
         _color.Set(Checked);
-    }
-
-    protected override void OnMouseEnter(EventArgs e)
-    {
-        base.OnMouseEnter(e);
-        _hover.Set(true);
-    }
-
-    protected override void OnMouseLeave(EventArgs e)
-    {
-        base.OnMouseLeave(e);
-        _hover.Set(false);
     }
 }

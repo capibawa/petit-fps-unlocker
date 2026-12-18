@@ -26,7 +26,7 @@ internal sealed class ChoiceBox : Control
             ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
         TabStop = true;
         Cursor = Cursors.Hand;
-        _hover = new Transition(this);
+        _hover = Transition.Hover(this);
         _open = new Transition(this);
 
         _items = items;
@@ -124,18 +124,6 @@ internal sealed class ChoiceBox : Control
     {
         base.OnLostFocus(e);
         Invalidate();
-    }
-
-    protected override void OnMouseEnter(EventArgs e)
-    {
-        base.OnMouseEnter(e);
-        _hover.Set(true);
-    }
-
-    protected override void OnMouseLeave(EventArgs e)
-    {
-        base.OnMouseLeave(e);
-        _hover.Set(false);
     }
 
     protected override void OnEnabledChanged(EventArgs e)
