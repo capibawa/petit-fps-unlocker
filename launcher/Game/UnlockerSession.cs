@@ -7,13 +7,16 @@ namespace PetitFpsUnlocker.Game;
 /// <summary>
 /// Watches for the game and keeps <see cref="AppSettings"/> applied to each run of it until it exits.
 /// </summary>
-internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionStatus> status)
+internal sealed class UnlockerSession(AppSettings settings)
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan SyncInterval = TimeSpan.FromMilliseconds(62);
 
     private SessionStatus? _lastStatus;
     private UnityFrameControl? _control;
+
+    /// <summary>Raised when the status line should change.</summary>
+    public event Action<SessionStatus>? StatusChanged;
 
     /// <summary>Raised when the game is found running, however it was started.</summary>
     public event Action? GameFound;
@@ -125,6 +128,6 @@ internal sealed class UnlockerSession(AppSettings settings, IProgress<SessionSta
             return;
 
         _lastStatus = next;
-        status.Report(next);
+        StatusChanged?.Invoke(next);
     }
 }

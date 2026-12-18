@@ -33,7 +33,8 @@ internal sealed class MainForm : ToolWindow
     public MainForm(AppSettings settings) : base(Application.ProductName!, isDialog: false)
     {
         _settings = settings;
-        _session = new UnlockerSession(settings, new Progress<SessionStatus>(ShowStatus));
+        _session = new UnlockerSession(settings);
+        _session.StatusChanged += ShowStatus;
         _session.GameFound += () => SetCanStartGame(false);
         _session.GameExited += OnGameExited;
 
