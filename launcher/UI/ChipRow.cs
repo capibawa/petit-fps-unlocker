@@ -50,7 +50,7 @@ internal sealed class ChipRow : FlowLayoutPanel
         if (pill.Right < 0 || pill.Left > target.Width)
             return;
 
-        Theme.DrawRoundedBox(graphics, new RectangleF(pill.X + 0.5f, pill.Y + 0.5f, pill.Width - 1.5f, pill.Height - 1.5f),
+        Theme.DrawRoundedBox(graphics, Theme.BorderBounds(pill),
             _selected.StateColor(Theme.Accent, Theme.AccentHover, Theme.AccentPressed), Theme.Accent, pill.Height / 2f);
     }
 

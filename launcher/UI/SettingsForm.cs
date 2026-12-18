@@ -54,7 +54,7 @@ internal sealed class SettingsForm : ToolWindow
         CancelButton = close;
 
         var layout = Ui.Rows(1, [_tabs], [_pages], [close]);
-        layout.Padding = new Padding(Ui.Px(14), Ui.Px(10), Ui.Px(14), Ui.Px(12));
+        layout.Padding = WindowPadding;
         Controls.Add(layout);
     }
 

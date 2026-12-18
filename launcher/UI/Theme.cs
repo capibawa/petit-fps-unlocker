@@ -332,8 +332,12 @@ internal static class Theme
     public static void PaintRoundedBox(Graphics graphics, Control control, Color fill, Color border, float radius)
     {
         graphics.Clear(control.Parent?.BackColor ?? Background);
-        DrawRoundedBox(graphics, new RectangleF(0.5f, 0.5f, control.Width - 1.5f, control.Height - 1.5f), fill, border, radius);
+        DrawRoundedBox(graphics, BorderBounds(control.ClientRectangle), fill, border, radius);
     }
+
+    /// <summary>Where to draw a 1px border so it falls on whole pixels just inside <paramref name="bounds"/>.</summary>
+    public static RectangleF BorderBounds(RectangleF bounds) =>
+        new(bounds.X + 0.5f, bounds.Y + 0.5f, bounds.Width - 1.5f, bounds.Height - 1.5f);
 
     public static void DrawRoundedBox(Graphics graphics, RectangleF bounds, Color fill, Color border, float radius)
     {
@@ -362,8 +366,8 @@ internal static class Theme
     public static void DrawMenuBorder(Graphics graphics, RectangleF bounds) => DrawPopupBorder(graphics, bounds, MenuRadius);
 
     // Along the inside of a pop-up's rounded clip.
-    private static void DrawPopupBorder(Graphics graphics, RectangleF bounds, float radius) => DrawRoundedBox(graphics,
-        new RectangleF(bounds.X + 0.5f, bounds.Y + 0.5f, bounds.Width - 1.5f, bounds.Height - 1.5f), Color.Transparent, Border, radius);
+    private static void DrawPopupBorder(Graphics graphics, RectangleF bounds, float radius) =>
+        DrawRoundedBox(graphics, BorderBounds(bounds), Color.Transparent, Border, radius);
 
     private static float MenuRadius => Ui.Px(Radius);
     private static float TipRadius => Ui.Px(SmallRadius);

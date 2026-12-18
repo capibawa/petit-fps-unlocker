@@ -91,7 +91,7 @@ internal sealed class MainForm : ToolWindow
             [Ui.Check("Start game automatically", settings.AutoStart, value => settings.AutoStart = value, Tips,
                 "Start the game when the unlocker opens"),
              _startButton]);
-        layout.Padding = new Padding(Ui.Px(14), Ui.Px(10), Ui.Px(14), Ui.Px(12));
+        layout.Padding = WindowPadding;
         Controls.Add(layout);
 
         var menu = new MenuStrip { Items = { Ui.Menu("Options",

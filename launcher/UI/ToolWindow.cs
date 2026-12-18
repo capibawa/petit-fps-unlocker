@@ -50,7 +50,8 @@ internal abstract class ToolWindow : Form
     // A card's bottom margin plus a button's top, so the header sits as far above either.
     private static Padding HeaderMargin => new(3, 3, 3, Ui.Px(14) + 3);
 
-    private static Padding DialogPadding => new(Ui.Px(14), Ui.Px(10), Ui.Px(14), Ui.Px(12));
+    /// <summary>The room around every window's content.</summary>
+    protected static Padding WindowPadding => new(Ui.Px(14), Ui.Px(10), Ui.Px(14), Ui.Px(12));
 
     // The About window's width, shared so the smaller dialogs don't look cramped.
     private static int DialogWidth => Ui.Px(320);
@@ -59,7 +60,7 @@ internal abstract class ToolWindow : Form
     protected void SetDialogContent(params Control[][] rows)
     {
         var layout = Ui.Rows(1, rows);
-        layout.Padding = DialogPadding;
+        layout.Padding = WindowPadding;
         layout.MinimumSize = new Size(DialogWidth, 0);
         Controls.Add(layout);
     }
@@ -70,7 +71,7 @@ internal abstract class ToolWindow : Form
         Text = subtitle,
         ForeColor = Theme.Muted,
         Margin = new Padding(0, Ui.Px(4), 0, 0),
-        MaximumSize = new Size(DialogWidth - DialogPadding.Horizontal - HeaderMargin.Horizontal, 0),
+        MaximumSize = new Size(DialogWidth - WindowPadding.Horizontal - HeaderMargin.Horizontal, 0),
     });
 
     /// <summary>The app's icon beside a title and a small line, like a setting's description.</summary>

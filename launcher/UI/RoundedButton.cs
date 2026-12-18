@@ -67,7 +67,7 @@ internal sealed class RoundedButton : Button
         var row = Parent as ChipRow;
         row?.PaintSelection(e.Graphics, this);
         if (Focused && ShowFocusCues)
-            Theme.DrawRoundedBox(e.Graphics, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), Color.Transparent, Theme.AccentStrong, radius);
+            Theme.DrawRoundedBox(e.Graphics, Theme.BorderBounds(ClientRectangle), Color.Transparent, Theme.AccentStrong, radius);
 
         var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine;
         if (!ShowKeyboardCues)

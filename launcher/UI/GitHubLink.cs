@@ -48,7 +48,7 @@ internal sealed class GitHubLink : Control
             Theme.FillHighlight(e.Graphics, ClientRectangle, _hover.Value);
         if (Focused && ShowFocusCues)
         {
-            Theme.DrawRoundedBox(e.Graphics, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f),
+            Theme.DrawRoundedBox(e.Graphics, Theme.BorderBounds(ClientRectangle),
                 Color.Transparent, Theme.AccentStrong, Ui.Px(Theme.SmallRadius));
         }
 
