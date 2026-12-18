@@ -12,18 +12,29 @@ internal static class SettingsStore
         Converters = { new JsonStringEnumConverter() },
     };
 
-    /// <summary>The saved settings, or defaults if there are none or the file is unreadable.</summary>
-    public static AppSettings Load()
+    /// <summary>The saved settings, or defaults if there are none or the file isn't valid.</summary>
+    /// <param name="setAside">
+    /// Where a file that isn't valid was moved, so saving doesn't overwrite it; null if there was none.
+    /// </param>
+    public static AppSettings Load(out string? setAside) => Load(AppPaths.ConfigFile, out setAside);
+
+    /// <inheritdoc cref="Save(AppSettings)"/>
+    public static void Save(AppSettings settings) => Save(settings, AppPaths.ConfigFile);
+
+    /// <inheritdoc cref="Load(out string?)"/>
+    internal static AppSettings Load(string path, out string? setAside)
     {
+        setAside = null;
         AppSettings settings;
         try
         {
-            settings = File.Exists(AppPaths.ConfigFile)
-                ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(AppPaths.ConfigFile), JsonOptions) ?? new()
-                : new();
+            settings = File.Exists(path) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), JsonOptions) ?? new() : new();
         }
-        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
+        catch (JsonException)
         {
+            // Most likely a hand edit gone wrong, which the user can still fix from the copy.
+            setAside = Path.ChangeExtension(path, ".invalid.json");
+            File.Move(path, setAside, overwrite: true);
             settings = new();
         }
 
@@ -33,9 +44,12 @@ internal static class SettingsStore
 
     /// <exception cref="IOException">The file could not be written.</exception>
     /// <exception cref="UnauthorizedAccessException">The folder or file is not writable.</exception>
-    public static void Save(AppSettings settings)
+    internal static void Save(AppSettings settings, string path)
     {
-        Directory.CreateDirectory(AppPaths.DataDirectory);
-        File.WriteAllText(AppPaths.ConfigFile, JsonSerializer.Serialize(settings, JsonOptions));
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        // Written beside it and swapped in, so a failed write can't leave half a file.
+        var temporary = path + ".tmp";
+        File.WriteAllText(temporary, JsonSerializer.Serialize(settings, JsonOptions));
+        File.Move(temporary, path, overwrite: true);
     }
 }

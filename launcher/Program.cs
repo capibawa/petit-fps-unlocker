@@ -36,8 +36,13 @@ internal static class Program
         ApplicationConfiguration.Initialize();
         Theme.Apply();
 
-        var settings = SettingsStore.Load();
+        var settings = SettingsStore.Load(out var setAside);
         Theme.SetPalette(settings.Theme);
+        if (setAside is not null)
+        {
+            MessageDialog.Inform(null, "Your settings couldn't be read",
+                $"The unlocker started with the defaults. The old file was kept as {Path.GetFileName(setAside)}, in %LOCALAPPDATA%\\PetitFpsUnlocker.");
+        }
         using var form = new MainForm(settings);
         ThreadPool.RegisterWaitForSingleObject(showRequest, (_, _) => form.RestoreFromTray(), null, Timeout.Infinite, executeOnlyOnce: false);
 

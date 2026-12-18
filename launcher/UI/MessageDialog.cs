@@ -23,7 +23,8 @@ internal sealed class MessageDialog : ToolWindow
         ActiveControl = acceptButton;
     }
 
-    public static void Inform(Form owner, string title, string message)
+    /// <param name="owner">The window it belongs to, or null before there is one.</param>
+    public static void Inform(Form? owner, string title, string message)
     {
         using var dialog = new MessageDialog(title, message, "OK", null);
         dialog.ShowDialog(owner);
