@@ -134,11 +134,11 @@ internal static class Ui
         return new RoundedField(box);
     }
 
-    /// <summary>A drop-down over an enum, showing a readable label for each value.</summary>
-    public static ChoiceBox Choice<T>(T value, IReadOnlyDictionary<T, string> labels, Action<T> onChange) where T : struct, Enum
+    /// <summary>A drop-down over an enum, listing <paramref name="options"/> in order, each by a readable label.</summary>
+    public static ChoiceBox Choice<T>(T value, IReadOnlyList<(T Value, string Label)> options, Action<T> onChange) where T : struct, Enum
     {
-        var values = labels.Keys.ToArray();
-        var choice = new ChoiceBox([.. labels.Values], Math.Max(0, Array.IndexOf(values, value)))
+        var values = options.Select(option => option.Value).ToArray();
+        var choice = new ChoiceBox([.. options.Select(option => option.Label)], Math.Max(0, Array.IndexOf(values, value)))
         {
             Width = ChoiceWidth,
             Anchor = AnchorStyles.Left | AnchorStyles.Right,

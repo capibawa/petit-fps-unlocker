@@ -7,33 +7,33 @@ namespace PetitFpsUnlocker.UI;
 /// <summary>Edits <see cref="AppSettings"/> in place; changes apply immediately and are saved on close.</summary>
 internal sealed class SettingsForm : ToolWindow
 {
-    private static readonly Dictionary<ProcessPriorityClass, string> PriorityLabels = new()
-    {
-        [ProcessPriorityClass.High] = "High",
-        [ProcessPriorityClass.AboveNormal] = "Above normal",
-        [ProcessPriorityClass.Normal] = "Normal",
-        [ProcessPriorityClass.BelowNormal] = "Below normal",
-        [ProcessPriorityClass.Idle] = "Low",
-    };
+    private static readonly (ProcessPriorityClass, string)[] PriorityOptions =
+    [
+        (ProcessPriorityClass.High, "High"),
+        (ProcessPriorityClass.AboveNormal, "Above normal"),
+        (ProcessPriorityClass.Normal, "Normal"),
+        (ProcessPriorityClass.BelowNormal, "Below normal"),
+        (ProcessPriorityClass.Idle, "Low"),
+    ];
 
-    private static readonly Dictionary<DisplayMode, string> DisplayModeLabels = new()
-    {
-        [DisplayMode.GameDefault] = "Game default",
-        [DisplayMode.Windowed] = "Windowed",
-        [DisplayMode.BorderlessWindow] = "Borderless window",
-        [DisplayMode.FullscreenBorderless] = "Fullscreen (borderless)",
-        [DisplayMode.FullscreenExclusive] = "Fullscreen (exclusive)",
-    };
+    private static readonly (DisplayMode, string)[] DisplayModeOptions =
+    [
+        (DisplayMode.GameDefault, "Game default"),
+        (DisplayMode.Windowed, "Windowed"),
+        (DisplayMode.BorderlessWindow, "Borderless window"),
+        (DisplayMode.FullscreenBorderless, "Fullscreen (borderless)"),
+        (DisplayMode.FullscreenExclusive, "Fullscreen (exclusive)"),
+    ];
 
-    private static readonly Dictionary<ColorTheme, string> ThemeLabels = new()
-    {
-        [ColorTheme.Cream] = "Cream",
-        [ColorTheme.Sky] = "Sky",
-        [ColorTheme.Lavender] = "Lavender",
-        [ColorTheme.Strawberry] = "Strawberry",
-        [ColorTheme.Peach] = "Peach",
-        [ColorTheme.Mint] = "Mint",
-    };
+    private static readonly (ColorTheme, string)[] ThemeOptions =
+    [
+        (ColorTheme.Cream, "Cream"),
+        (ColorTheme.Sky, "Sky"),
+        (ColorTheme.Lavender, "Lavender"),
+        (ColorTheme.Strawberry, "Strawberry"),
+        (ColorTheme.Peach, "Peach"),
+        (ColorTheme.Mint, "Mint"),
+    ];
 
     private readonly AppSettings _settings;
     private readonly Label _gameLocation = Ui.Description("");
@@ -84,7 +84,7 @@ internal sealed class SettingsForm : ToolWindow
             .Add("Limit FPS in background", "While another window is active", BackgroundFpsInput())],
         [Ui.Heading("Unlocker")],
         [new SettingsCard()
-            .Add("Theme", Ui.Choice(_settings.Theme, ThemeLabels, theme => Theme.SetPalette(_settings.Theme = theme)))
+            .Add("Theme", Ui.Choice(_settings.Theme, ThemeOptions, theme => Theme.SetPalette(_settings.Theme = theme)))
             .Add("Start minimized", "Opens in the tray instead of a window",
                 Ui.Toggle(_settings.StartMinimized, value => _settings.StartMinimized = value))
             .Add("Close with the game", "Exits when a game it started closes",
@@ -101,12 +101,12 @@ internal sealed class SettingsForm : ToolWindow
             [note],
             [Ui.Heading("Display")],
             [new SettingsCard()
-                .Add("Display mode", Ui.Choice(_settings.DisplayMode, DisplayModeLabels, value => _settings.DisplayMode = value))
+                .Add("Display mode", Ui.Choice(_settings.DisplayMode, DisplayModeOptions, value => _settings.DisplayMode = value))
                 .Add("Monitor", MonitorChoice())
                 .Add("Custom resolution", "Instead of the game's own", ResolutionInput())],
             [Ui.Heading("Process")],
             [new SettingsCard()
-                .Add("Priority", Ui.Choice(_settings.Priority, PriorityLabels, value => _settings.Priority = value))
+                .Add("Priority", Ui.Choice(_settings.Priority, PriorityOptions, value => _settings.Priority = value))
                 .Add("Extra arguments", "Passed to the game as is", Ui.TextInput(_settings.ExtraArguments, value => _settings.ExtraArguments = value))]);
     }
 
