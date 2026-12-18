@@ -57,6 +57,9 @@ internal sealed class ChipRow : FlowLayoutPanel
     /// <summary>The text colour for <paramref name="chip"/>, by how much of it the pill covers.</summary>
     public Color TextColor(RoundedButton chip)
     {
+        if (_selected is null)
+            return Theme.Text;
+
         var covered = RectangleF.Intersect(Pill, chip.Bounds).Width / chip.Width;
         return Transition.Blend(Theme.Text, Theme.AccentText, covered);
     }
