@@ -18,6 +18,9 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Test
+        run: dotnet test tests/launcher.Tests -c Release
+
       - name: Build
         run: .\build.ps1 -BuildDir C:\b
 

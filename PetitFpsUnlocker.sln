@@ -4,6 +4,8 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "launcher", "launcher\launcher.csproj", "{AB706C74-000D-4A43-909C-D0EE906003B8}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "launcher.Tests", "tests\launcher.Tests\launcher.Tests.csproj", "{CFDE5F98-BD10-4FCD-B5A8-489391704D05}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -14,6 +16,10 @@ Global
 		{AB706C74-000D-4A43-909C-D0EE906003B8}.Debug|x64.Build.0 = Debug|Any CPU
 		{AB706C74-000D-4A43-909C-D0EE906003B8}.Release|x64.ActiveCfg = Release|Any CPU
 		{AB706C74-000D-4A43-909C-D0EE906003B8}.Release|x64.Build.0 = Release|Any CPU
+		{CFDE5F98-BD10-4FCD-B5A8-489391704D05}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{CFDE5F98-BD10-4FCD-B5A8-489391704D05}.Debug|x64.Build.0 = Debug|Any CPU
+		{CFDE5F98-BD10-4FCD-B5A8-489391704D05}.Release|x64.ActiveCfg = Release|Any CPU
+		{CFDE5F98-BD10-4FCD-B5A8-489391704D05}.Release|x64.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

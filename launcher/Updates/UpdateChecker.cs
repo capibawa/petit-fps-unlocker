@@ -31,10 +31,16 @@ internal static class UpdateChecker
         response.EnsureSuccessStatusCode();
         await using var body = await response.Content.ReadAsStreamAsync(cancel);
         using var json = await JsonDocument.ParseAsync(body, cancellationToken: cancel);
+        return Parse(json.RootElement);
+    }
 
+    /// <summary>The release GitHub describes, if it is newer than this one.</summary>
+    /// <exception cref="JsonException"><paramref name="root"/> isn't the expected shape.</exception>
+    internal static Release? Parse(JsonElement root)
+    {
         try
         {
-            return Parse(json.RootElement);
+            return ParseUnchecked(root);
         }
         catch (Exception e) when (e is KeyNotFoundException or InvalidOperationException)
         {
@@ -42,7 +48,7 @@ internal static class UpdateChecker
         }
     }
 
-    private static Release? Parse(JsonElement root)
+    private static Release? ParseUnchecked(JsonElement root)
     {
         var tag = root.GetProperty("tag_name").GetString() ?? "";
         if (!Version.TryParse(tag.TrimStart('v', 'V'), out var version) || Normalize(version) <= CurrentVersion)
