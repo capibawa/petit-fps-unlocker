@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Reflection.PortableExecutable;
+using System.Runtime.InteropServices;
 
 namespace PetitFpsUnlocker.Game;
 
@@ -86,20 +87,32 @@ internal sealed class UnityFrameControl : IDisposable
         }
     }
 
-    private static UnityFrameControl Locate(ProcessMemory memory, nint module)
+    private static unsafe UnityFrameControl Locate(ProcessMemory memory, nint module)
     {
-        var (codeAddress, code) = ReadCode(memory, module);
+        var (address, size) = FindCode(memory, module);
+        // Native, so the copy (over 25 MB) is freed once scanned instead of lingering on the large object heap.
+        var buffer = NativeMemory.Alloc((nuint)size);
+        try
+        {
+            var code = new Span<byte>(buffer, size);
+            if (!memory.TryRead(address, code))
+                throw new GameAttachException("UnityPlayer.dll could not be read.");
+            return Scan(memory, address, code);
+        }
+        finally
+        {
+            NativeMemory.Free(buffer);
+        }
+    }
 
-        // A RIP-relative disp32 counts from the end of its instruction, which here is always the end of the disp32.
-        nint Resolve(int dispAt) => codeAddress + dispAt + sizeof(int) + Int32At(dispAt);
-        int Int32At(int at) => BinaryPrimitives.ReadInt32LittleEndian(code.AsSpan(at));
-
+    private static UnityFrameControl Scan(ProcessMemory memory, nint codeAddress, ReadOnlySpan<byte> code)
+    {
         nint targetFrameRate = 0;
         foreach (var (pattern, dispAt) in TargetFrameRateReaders)
         {
             if (pattern.FindIn(code) is var match and >= 0)
             {
-                targetFrameRate = Resolve(match + dispAt);
+                targetFrameRate = Resolve(codeAddress, code, match + dispAt);
                 break;
             }
         }
@@ -108,16 +121,26 @@ internal sealed class UnityFrameControl : IDisposable
 
         VSyncPath? vSync = null;
         if (VSyncReader.FindIn(code) is var reader and >= 0)
-            vSync = new VSyncPath(Resolve(reader + 3), code[reader + 15], code[reader + 26], Int32At(reader + 19), Int32At(reader + 30));
+        {
+            vSync = new VSyncPath(Resolve(codeAddress, code, reader + 3), code[reader + 15], code[reader + 26],
+                Int32At(code, reader + 19), Int32At(code, reader + 30));
+        }
 
         DeviceVSyncPath? deviceVSync = null;
         if (DeviceVSyncWriter.FindIn(code) is var writer and >= 0)
-            deviceVSync = new DeviceVSyncPath(Resolve(writer + 15), Int32At(writer + 21));
+            deviceVSync = new DeviceVSyncPath(Resolve(codeAddress, code, writer + 15), Int32At(code, writer + 21));
 
         return new UnityFrameControl(memory, targetFrameRate, vSync, deviceVSync);
     }
 
-    private static (nint Address, byte[] Code) ReadCode(ProcessMemory memory, nint module)
+    // A RIP-relative disp32 counts from the end of its instruction, which here is always the end of the disp32.
+    private static nint Resolve(nint codeAddress, ReadOnlySpan<byte> code, int dispAt) =>
+        codeAddress + dispAt + sizeof(int) + Int32At(code, dispAt);
+
+    private static int Int32At(ReadOnlySpan<byte> code, int at) => BinaryPrimitives.ReadInt32LittleEndian(code[at..]);
+
+    /// <summary>Where the module's code section is loaded, and its size.</summary>
+    private static (nint Address, int Size) FindCode(ProcessMemory memory, nint module)
     {
         var header = new byte[HeaderSize];
         if (!memory.TryRead(module, header))
@@ -125,11 +148,9 @@ internal sealed class UnityFrameControl : IDisposable
 
         var text = new PEHeaders(new MemoryStream(header), header.Length, isLoadedImage: true)
             .SectionHeaders.FirstOrDefault(section => section.Name == ".text");
-        var code = new byte[text.VirtualSize];
-        var address = module + text.VirtualAddress;
-        if (code.Length == 0 || !memory.TryRead(address, code))
+        if (text.VirtualSize == 0)
             throw new GameAttachException("UnityPlayer.dll could not be read.");
-        return (address, code);
+        return (module + text.VirtualAddress, text.VirtualSize);
     }
 
     /// <summary>Call regularly: the game sets these values itself too.</summary>
