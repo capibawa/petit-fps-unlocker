@@ -6,17 +6,18 @@ namespace PetitFpsUnlocker.Tests;
 public class UpdateCheckerTests
 {
     private const string Url = "https://github.com/capibawa/petit-fps-unlocker/releases/download/v99.0.0/PetitFpsUnlocker.exe";
+    private const string Sha256 = "6c718c4de0e857ea430deb79a2b3ac26a8cfb80fe282a9552039e4e8c0721a60";
 
     [Fact]
     public void ANewerReleaseWithTheExeCanBeInstalled()
     {
         var release = Parse($$"""
             { "tag_name": "v99.0.0", "assets": [
-                { "name": "notes.txt", "browser_download_url": "https://example.com/notes.txt", "size": 1 },
-                { "name": "PetitFpsUnlocker.exe", "browser_download_url": "{{Url}}", "size": 123456 } ] }
+                { "name": "notes.txt", "browser_download_url": "https://example.com/notes.txt", "digest": null },
+                { "name": "PetitFpsUnlocker.exe", "browser_download_url": "{{Url}}", "digest": "sha256:{{Sha256.ToUpperInvariant()}}" } ] }
             """);
 
-        Assert.Equal(new Release(new Version(99, 0, 0), "v99.0.0", Url, 123456), release);
+        Assert.Equal(new Release(new Version(99, 0, 0), "v99.0.0", new ReleaseExe(Url, Sha256)), release);
         Assert.Equal("capibawa/petit-fps-unlocker/releases/tag/v99.0.0", release!.PagePath);
     }
 
@@ -26,7 +27,22 @@ public class UpdateCheckerTests
         var release = Parse("""{ "tag_name": "v99.0", "assets": [] }""");
 
         Assert.Equal(new Version(99, 0, 0), release!.Version);
-        Assert.Null(release.DownloadUrl);
+        Assert.Null(release.Exe);
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("\"sha512:" + Sha256 + "\"")]
+    [InlineData("\"sha256:abc\"")]
+    [InlineData("\"sha256:" + Sha256 + "zz\"")]
+    public void AnExeWithoutAUsableSha256CannotBeInstalled(string digest)
+    {
+        var release = Parse($$"""
+            { "tag_name": "v99.0.0", "assets": [
+                { "name": "PetitFpsUnlocker.exe", "browser_download_url": "{{Url}}", "digest": {{digest}} } ] }
+            """);
+
+        Assert.Null(release!.Exe);
     }
 
     [Fact]

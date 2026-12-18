@@ -17,7 +17,7 @@ internal sealed class UpdateDialog : ToolWindow
         var version = release.Version.ToString(3);
         var current = UpdateChecker.CurrentVersion.ToString(3);
 
-        var canInstall = Updater.CanReplaceSelf && release.DownloadUrl is not null;
+        var canInstall = Updater.CanReplaceSelf && release.Exe is not null;
         _update = Ui.Button(canInstall ? "Update" : "Download", canInstall ? Install : OpenReleasePageAndClose).AsPrimary();
         var later = Ui.Button("Later", Close).AsSecondary();
         CancelButton = later;
@@ -75,6 +75,7 @@ internal sealed class UpdateDialog : ToolWindow
 
     private static string FailureReason(Exception e) => e switch
     {
+        InvalidDataException => "The download didn't match the release, so nothing was changed. Try again.",
         UnauthorizedAccessException => "The unlocker can't change files in its folder.",
         IOException => "The unlocker couldn't replace its own file.",
         _ => "The download didn't finish. Check your connection and try again.",

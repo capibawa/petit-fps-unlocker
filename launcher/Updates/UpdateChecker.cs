@@ -3,14 +3,17 @@ using System.Text.Json;
 
 namespace PetitFpsUnlocker.Updates;
 
-/// <summary>A published release, and its exe if it has one.</summary>
-internal sealed record Release(Version Version, string Tag, string? DownloadUrl, long DownloadSize)
+/// <summary>A published release, and its exe if it has one that can be verified.</summary>
+internal sealed record Release(Version Version, string Tag, ReleaseExe? Exe)
 {
     /// <summary>The release's page, relative to github.com.</summary>
     public string PagePath => $"{UpdateChecker.Repository}/releases/tag/{Tag}";
 
     public string PageUrl => $"https://github.com/{PagePath}";
 }
+
+/// <param name="Sha256">The SHA-256 GitHub computed when the exe was uploaded, in lowercase hex.</param>
+internal sealed record ReleaseExe(string Url, string Sha256);
 
 /// <summary>Asks GitHub for the latest release.</summary>
 internal static class UpdateChecker
@@ -56,10 +59,28 @@ internal static class UpdateChecker
 
         foreach (var asset in root.GetProperty("assets").EnumerateArray())
         {
-            if (asset.GetProperty("name").GetString() == AssetName)
-                return new Release(Normalize(version), tag, asset.GetProperty("browser_download_url").GetString(), asset.GetProperty("size").GetInt64());
+            if (asset.GetProperty("name").GetString() != AssetName)
+                continue;
+
+            // Without a digest the download can't be checked, so the user is sent to the release page instead.
+            if (Sha256Of(asset) is not { } sha256)
+                break;
+            var url = asset.GetProperty("browser_download_url").GetString() ?? throw new JsonException("The exe has no download URL.");
+            return new Release(Normalize(version), tag, new ReleaseExe(url, sha256));
         }
-        return new Release(Normalize(version), tag, null, 0);
+        return new Release(Normalize(version), tag, null);
+    }
+
+    // GitHub gives assets uploaded since mid-2025 a digest of the form "sha256:<hex>".
+    private static string? Sha256Of(JsonElement asset)
+    {
+        const string prefix = "sha256:";
+        if (!asset.TryGetProperty("digest", out var digest) || digest.GetString() is not { } value
+            || !value.StartsWith(prefix, StringComparison.Ordinal))
+            return null;
+
+        var hex = value[prefix.Length..];
+        return hex.Length == 64 && hex.All(char.IsAsciiHexDigit) ? hex.ToLowerInvariant() : null;
     }
 
     // Otherwise 1.1.0 and 1.1.0.0 compare as different versions.

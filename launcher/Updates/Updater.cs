@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Security.Cryptography;
 
 namespace PetitFpsUnlocker.Updates;
 
@@ -16,26 +17,31 @@ internal static class Updater
 
     /// <summary>Downloads <paramref name="release"/>'s exe over this one and starts it. The caller then exits.</summary>
     /// <exception cref="HttpRequestException">The download failed.</exception>
-    /// <exception cref="InvalidDataException">The download was cut short.</exception>
+    /// <exception cref="InvalidDataException">The download didn't match the release's hash.</exception>
     /// <exception cref="IOException">The exe couldn't be replaced.</exception>
     /// <exception cref="UnauthorizedAccessException">The exe's folder isn't writable.</exception>
     /// <exception cref="Win32Exception">The new exe is in place, but couldn't be started.</exception>
     public static async Task InstallAsync(Release release, CancellationToken cancel)
     {
+        var download = release.Exe!;
         var exe = ExePath!;
         var next = exe + ".new";
         var old = exe + ".old";
 
         try
         {
-            using (var response = await UpdateChecker.Http.GetAsync(release.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, cancel))
+            using (var response = await UpdateChecker.Http.GetAsync(download.Url, HttpCompletionOption.ResponseHeadersRead, cancel))
             {
                 response.EnsureSuccessStatusCode();
                 await using var file = File.Create(next);
                 await response.Content.CopyToAsync(file, cancel);
             }
-            if (new FileInfo(next).Length != release.DownloadSize)
-                throw new InvalidDataException("The download was incomplete.");
+            // Also catches a download cut short.
+            byte[] hash;
+            await using (var file = File.OpenRead(next))
+                hash = await SHA256.HashDataAsync(file, cancel);
+            if (Convert.ToHexStringLower(hash) != download.Sha256)
+                throw new InvalidDataException("The download didn't match the release.");
 
             // Windows lets a running exe be renamed, though not overwritten.
             File.Delete(old);
