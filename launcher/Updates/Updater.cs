@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 
 namespace PetitFpsUnlocker.Updates;
@@ -18,6 +19,7 @@ internal static class Updater
     /// <exception cref="InvalidDataException">The download was cut short.</exception>
     /// <exception cref="IOException">The exe couldn't be replaced.</exception>
     /// <exception cref="UnauthorizedAccessException">The exe's folder isn't writable.</exception>
+    /// <exception cref="Win32Exception">The new exe is in place, but couldn't be started.</exception>
     public static async Task InstallAsync(Release release, CancellationToken cancel)
     {
         var exe = ExePath!;

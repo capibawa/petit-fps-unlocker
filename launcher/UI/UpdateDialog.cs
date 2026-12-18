@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using PetitFpsUnlocker.Updates;
 
@@ -56,6 +57,12 @@ internal sealed class UpdateDialog : ToolWindow
         catch (OperationCanceledException) when (_cancel.IsCancellationRequested)
         {
             // Closed while downloading.
+        }
+        catch (Win32Exception)
+        {
+            // Installed, so this version exits all the same.
+            MessageDialog.Inform(this, "Updated, but couldn't restart", "Open the unlocker again to use the new version.");
+            DialogResult = DialogResult.OK;
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidDataException or IOException or UnauthorizedAccessException)
         {
