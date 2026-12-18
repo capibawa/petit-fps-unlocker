@@ -128,11 +128,7 @@ internal static partial class NativeMethods
     private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
-    private static partial nint OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inheritHandle, uint processId);
-
-    [LibraryImport("kernel32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool CloseHandle(nint handle);
+    private static partial SafeProcessHandle OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inheritHandle, uint processId);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -144,11 +140,11 @@ internal static partial class NativeMethods
 
     /// <summary>Opens a process to read and write its memory. The handle is invalid on failure.</summary>
     public static SafeProcessHandle OpenProcessMemory(int processId) =>
-        new(OpenProcess(PROCESS_VM_OPERATION | PROCESS_VM_READ | PROCESS_VM_WRITE, false, (uint)processId), ownsHandle: true);
+        OpenProcess(PROCESS_VM_OPERATION | PROCESS_VM_READ | PROCESS_VM_WRITE, false, (uint)processId);
 
     [LibraryImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static unsafe partial bool QueryFullProcessImageName(nint process, uint flags, char* exeName, ref uint size);
+    private static unsafe partial bool QueryFullProcessImageName(SafeProcessHandle process, uint flags, char* exeName, ref uint size);
 
     [LibraryImport("kernel32.dll")]
     private static partial uint GetCurrentThreadId();
@@ -224,21 +220,14 @@ internal static partial class NativeMethods
     /// <summary>Unlike <c>Process.MainModule</c>, this only needs limited query access.</summary>
     public static unsafe string? GetProcessPath(int processId)
     {
-        var process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, (uint)processId);
-        if (process == 0)
+        using var process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, (uint)processId);
+        if (process.IsInvalid)
             return null;
 
-        try
-        {
-            const int capacity = 1024;
-            var buffer = stackalloc char[capacity];
-            var size = (uint)capacity;
-            return QueryFullProcessImageName(process, 0, buffer, ref size) ? new string(buffer, 0, (int)size) : null;
-        }
-        finally
-        {
-            CloseHandle(process);
-        }
+        const int capacity = 1024;
+        var buffer = stackalloc char[capacity];
+        var size = (uint)capacity;
+        return QueryFullProcessImageName(process, 0, buffer, ref size) ? new string(buffer, 0, (int)size) : null;
     }
 
     private static unsafe string GetClassName(nint hwnd)
